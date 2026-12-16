@@ -26,11 +26,11 @@ Controls.Popup {
     closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
     padding: chrome ? 12 : 0
     margins: host?.edge ?? 4
-    width: Math.min(preferredWidth, host?.availableWidth ?? preferredWidth)
+    width: Math.ceil(Math.min(preferredWidth, host?.availableWidth ?? preferredWidth))
     // A scrollable body also stays inside the screen below the menu bar.
-    height: scrollable ? Math.min(scroll.bodyImplicitHeight, Math.max(1, Math.min(maxContentHeight,
+    height: Math.ceil(scrollable ? Math.min(scroll.bodyImplicitHeight, Math.max(1, Math.min(maxContentHeight,
         (host?.screen?.height ?? 480) - Theme.metrics.menuBarHeight - topPadding - bottomPadding - 8)))
-        + topPadding + bottomPadding : implicitHeight
+        + topPadding + bottomPadding : implicitHeight)
     contentItem: scrollable ? scroll : null
     // Qt Wayland positions Popup.Window from the native anchor rectangle.
     parent: nativeAnchor

@@ -145,8 +145,12 @@ Singleton {
     }
 
     function syncServer(): void {
-        if (Notifications.Server.valid)
+        if (Notifications.Server.valid) {
             Notifications.Server.inhibited = inhibited
+        } else {
+            soundHandled.clear()
+            replyDrafts.clear()
+        }
     }
 
     function bannerAllowed(index, urgency, inDnd): bool {
@@ -159,8 +163,10 @@ Singleton {
             || settings.doNotDisturbPopupWhitelistedServices.includes(popups.data(index, roles.NotifyRcNameRole))
     }
 
-    function updateBanners(leavingDnd = false, closingCenter = false): void {
+    function updateBanners(leavingDnd, closingCenter): void {
         if (!popups || !selection) return
+        const isLeavingDnd = Boolean(leavingDnd)
+        const isClosingCenter = Boolean(closingCenter)
         const roles = Notifications.Notifications
         const ids = []
         const expire = []
@@ -169,8 +175,8 @@ Singleton {
             const index = popups.index(row, 0)
             const urgency = popups.data(index, roles.UrgencyRole)
             const wasInhibited = popups.data(index, roles.WasAddedDuringInhibitionRole)
-            if (NotificationCenterState.open || (closingCenter && wasInhibited)
-                || !bannerAllowed(index, urgency, dnd || (leavingDnd && wasInhibited))) {
+            if (NotificationCenterState.open || (isClosingCenter && wasInhibited)
+                || !bannerAllowed(index, urgency, dnd || (isLeavingDnd && wasInhibited))) {
                 expire.push(row)
             } else if (ids.length < 3) {
                 ids.push(popups.data(index, roles.IdRole))

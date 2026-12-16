@@ -45,7 +45,7 @@ FocusScope {
     property var replyTarget: null
 
     implicitWidth: Theme.metrics.notificationCardWidth
-    implicitHeight: details.implicitHeight + 22
+    implicitHeight: Math.ceil(details.implicitHeight) + 22
 
     Component.onCompleted: restoreReply()
     onNotificationIdChanged: {
@@ -64,12 +64,12 @@ FocusScope {
     function plainBody(markup: string): string {
         // The KDE BodyRole contains XML. Decode only after removing its tags
         // and pass the result to PlainText so images and links cannot load.
-        const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
-        return markup.replace(/<[^>]*>|&(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-f]+);/gi, token => {
+        const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" }
+        return markup.replace(/<[^>]*>|&(?:amp|lt|gt|quot|apos|nbsp|#[0-9]+|#x[0-9a-f]+);/gi, token => {
             if (token[0] === "<")
                 return /^<(br\b|\/tr\b)/i.test(token) ? "\n" : /^<\/td\b/i.test(token) ? " " : ""
             if (token[1] !== "#")
-                return entities[token.slice(1, -1)] ?? token
+                return entities[token.slice(1, -1).toLowerCase()] ?? token
             const code = token[2].toLowerCase() === "x"
                 ? parseInt(token.slice(3, -1), 16) : parseInt(token.slice(2, -1), 10)
             return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ""
@@ -199,6 +199,7 @@ FocusScope {
         id: details
         anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 11; leftMargin: 10; rightMargin: 12 }
         spacing: 7
+        clip: true
 
         RowLayout {
             Layout.fillWidth: true
@@ -207,13 +208,18 @@ FocusScope {
 
             Kirigami.Icon {
                 Layout.alignment: card.expanded ? Qt.AlignTop : Qt.AlignVCenter
+                Layout.minimumWidth: 40
+                Layout.maximumWidth: 40
                 Layout.preferredWidth: 40
+                Layout.minimumHeight: 40
+                Layout.maximumHeight: 40
                 Layout.preferredHeight: 40
                 source: card.entry?.image ?? card.sourceIcon
                 fallback: card.sourceIcon
             }
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 2
 
                 RowLayout {
@@ -222,6 +228,7 @@ FocusScope {
                     spacing: 8
                     ShellText {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: card.entry?.originName ? card.sourceName + " · " + card.entry.originName : card.sourceName
                         color: Theme.palette.text.secondaryLabel
                         role: ShellText.Caption
@@ -241,9 +248,10 @@ FocusScope {
                     ShellText {
                         id: title
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: card.summary
                         font.weight: Theme.type.weight.bold
-                        wrapMode: Text.Wrap
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: card.expanded ? 2147483647 : 1
                         elide: card.expanded ? Text.ElideNone : Text.ElideRight
                     }
@@ -257,9 +265,10 @@ FocusScope {
                 ShellText {
                     id: message
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     visible: !!text
                     text: card.body
-                    wrapMode: Text.Wrap
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: card.expanded ? 2147483647 : 2
                     elide: card.expanded ? Text.ElideNone : Text.ElideRight
                 }
@@ -268,9 +277,10 @@ FocusScope {
 
         Flow {
             id: buttons
+            readonly property real maxButtonWidth: Math.max(1, details.width - 48)
             Layout.fillWidth: true
             Layout.leftMargin: 48
-            Layout.preferredHeight: visible ? implicitHeight : 0
+            Layout.preferredHeight: visible ? Math.ceil(implicitHeight) : 0
             visible: (card.stackCount > 1 || card.expandable || card.canReply || actions.count > 0) && !card.replying
             spacing: 4
             layoutDirection: Qt.RightToLeft
@@ -280,12 +290,13 @@ FocusScope {
                 CapsuleButton {
                     required property string modelData
                     required property int index
-                    width: Math.min(implicitWidth, buttons.width)
+                    width: Math.min(implicitWidth, buttons.maxButtonWidth)
                     text: modelData
                     onClicked: {
                         const row = card.currentIndex()
                         const name = card.entry?.actionNames?.[index]
                         if (row && name) {
+                            PopupFocus.forget()
                             card.feed.window = card.Window.window
                             card.feed.invokeAction(row, name, card.invokeBehavior)
                         }
@@ -294,13 +305,13 @@ FocusScope {
             }
             CapsuleButton {
                 visible: card.canReply
-                width: Math.min(implicitWidth, buttons.width)
+                width: Math.min(implicitWidth, buttons.maxButtonWidth)
                 text: card.entry?.replyActionLabel || I18n.strings.replyNotification
                 onClicked: card.startReply()
             }
             CapsuleButton {
                 visible: card.stackCount > 1 || card.expandable
-                width: Math.min(implicitWidth, buttons.width)
+                width: Math.min(implicitWidth, buttons.maxButtonWidth)
                 text: card.stackCount > 1 ? I18n.strings.showNotificationGroup.arg(card.stackCount)
                     : card.expanded ? I18n.strings.showLess : I18n.strings.showMore
                 onClicked: {
@@ -338,6 +349,7 @@ FocusScope {
         symbol: "close"
         visible: !!card.entry?.closable
         opacity: card.hovered || card.activeFocus || visualFocus ? 1 : 0
+        enabled: opacity > 0
         Accessible.name: card.popup ? I18n.strings.dismissNotification : I18n.strings.clearNotification
         onClicked: {
             const index = card.currentIndex()

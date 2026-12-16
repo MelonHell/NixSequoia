@@ -14,7 +14,7 @@ layout(binding = 1) uniform sampler2D cornerMask;
 
 void main() {
     vec2 edge = min(qt_TexCoord0, 1.0 - qt_TexCoord0) * ubuf.surfaceSize;
-    vec2 uv = min(edge / (32.0 * ubuf.cornerScale), vec2(0.99));
+    vec2 uv = min(edge / (32.0 * max(ubuf.cornerScale, 0.0001)), vec2(0.99));
     vec4 mask = texture(cornerMask, uv);
     // Red is stroke coverage within the plate. Zero stroke alpha gives Linear Dodge.
     float alpha = ubuf.strokeAlpha * mask.r;

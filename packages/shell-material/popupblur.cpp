@@ -1,7 +1,9 @@
 #include "popupblur.h"
 
+#include <algorithm>
 #include <KWindowEffects>
 #include <QPainterPath>
+#include <QPointer>
 #include <QQuickWindow>
 #include <QRegion>
 #include <QSet>
@@ -16,11 +18,15 @@ public:
     {
         connect(window, &QWindow::visibleChanged, this, [this](bool visible) {
             if (!visible) applyRegion({});
+            else scheduleUpdate();
         });
+        connect(window, &QWindow::widthChanged, this, &WindowBlur::scheduleUpdate);
+        connect(window, &QWindow::heightChanged, this, &WindowBlur::scheduleUpdate);
     }
 
     void add(PopupBlur *item)
     {
+        if (!m_window) return;
         if (m_items.isEmpty()) {
             // Assemble the region after Qt has laid out the frame. This also sees
             // ancestor movements during Flickable scrolling without polling.
@@ -36,15 +42,23 @@ public:
         if (m_items.isEmpty()) {
             disconnect(m_frame);
             applyRegion({});
-        } else {
+        } else if (m_window && m_window->isVisible()) {
             m_window->update();
         }
     }
 
 private:
+    void scheduleUpdate()
+    {
+        if (m_window && m_window->isVisible() && !m_items.isEmpty()) {
+            updateRegion();
+            m_window->update();
+        }
+    }
+
     void updateRegion()
     {
-        if (!m_window->isVisible()) return;
+        if (!m_window || !m_window->isVisible()) return;
 
         QRegion combined;
         const QRect bounds(QPoint(), m_window->size());
@@ -59,11 +73,12 @@ private:
         if (region == m_region) return;
 
         m_region = region;
+        if (!m_window) return;
         // An enabled empty region means whole-window blur in KWindowEffects.
         KWindowEffects::enableBlurBehind(m_window, !region.isEmpty(), region);
     }
 
-    QQuickWindow *const m_window;
+    QPointer<QQuickWindow> m_window;
     QSet<PopupBlur *> m_items;
     QMetaObject::Connection m_frame;
     QRegion m_region;
@@ -76,7 +91,7 @@ PopupBlur::PopupBlur(QQuickItem *parent)
     connect(this, &QQuickItem::visibleChanged, this, &PopupBlur::updateWindow);
     connect(this, &PopupBlur::popupOnlyChanged, this, &PopupBlur::updateWindow);
     connect(this, &PopupBlur::radiusChanged, this, [this] {
-        if (m_windowBlur) window()->update();
+        if (m_windowBlur && window()) window()->update();
     });
     updateWindow();
 }
@@ -127,7 +142,8 @@ QRegion PopupBlur::visibleRegion(const QRect &windowBounds) const
     if (!clip.intersects(bounds)) return {};
 
     QPainterPath outline;
-    outline.addRoundedRect(boundingRect(), m_radius, m_radius);
+    const qreal clampedRadius = std::max<qreal>(0, m_radius);
+    outline.addRoundedRect(boundingRect(), clampedRadius, clampedRadius);
     return mapRegion(this, outline.toFillPolygon()) & clip;
 }
 

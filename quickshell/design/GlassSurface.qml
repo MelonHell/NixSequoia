@@ -73,7 +73,7 @@ Item {
         smooth: true
     }
     ShaderEffect {
-        visible: !surface.software
+        visible: !surface.software && surface.width > 0 && surface.height > 0
         anchors.fill: parent
         property var cornerMask: coverage
         property color tint: Theme.glass(Theme.palette.surface.sidebar, true)

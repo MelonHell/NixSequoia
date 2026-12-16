@@ -21,7 +21,10 @@ Item {
     readonly property string outline: {
         const inset = shadow ? 1.5 : 0.5
         const left = inset, top = inset, right = width - inset, bottom = bodyHeight - inset
-        const t = tail, r = radius
+        if (right <= left || bottom <= top) return ""
+        const r = Math.max(0, Math.min(radius, (right - left) / 2, (bottom - top) / 2))
+        const tailInset = Math.min(tailMargin, (right - left) / 2)
+        const t = Math.max(left + tailInset, Math.min(right - tailInset, tailX))
         return `M ${left + r} ${top} H ${right - r} Q ${right} ${top} ${right} ${top + r}
             V ${bottom - r} Q ${right} ${bottom} ${right - r} ${bottom} H ${t + 9.5}
             Q ${t + 6.5} ${bottom} ${t + 4.5} ${bottom + 2.5} L ${t + 1.5} ${bottom + 6.5}
