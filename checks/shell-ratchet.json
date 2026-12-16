@@ -1,0 +1,17 @@
+{
+  "radius": 0,
+  "pixelSize": 0,
+  "timing": 0,
+  "fusionImport": 0,
+  "fontFamily": 0,
+  "qtAlpha": 0,
+  "controlsImportAllowed": {
+    "dock/TaskPreview.qml": "AbstractButton for the preview tile: no kit button without chrome",
+    "notifications/NotificationCard.qml": "AbstractButton for the card hit area",
+    "spotlight/Spotlight.qml": "ButtonGroup for the mode switch and Popup.Item for the hint",
+    "spotlight/SpotlightEntry.qml": "ItemDelegate for the result row",
+    "bar/ApplicationBar.qml": "MenuBar and MenuBarItem: the application menu bar has no kit counterpart",
+    "statusitems/CalendarPopup.qml": "DayOfWeekRow and MonthGrid",
+    "statusitems/FileOperationRow.qml": "ProgressBar"
+  }
+}

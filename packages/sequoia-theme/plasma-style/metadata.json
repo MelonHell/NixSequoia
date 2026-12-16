@@ -1,0 +1,9 @@
+{
+  "KPlugin": {
+    "Id": "org.melonhell.sequoia.style",
+    "Name": "Sequoia",
+    "Description": "Sequoia style for Plasma popups and controls",
+    "License": "GPL-3.0"
+  },
+  "X-Plasma-API": "5.0"
+}

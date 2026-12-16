@@ -1,0 +1,414 @@
+--- a/desktoppackage/contents/lockscreen/LockScreenUi.qml
++++ b/desktoppackage/contents/lockscreen/LockScreenUi.qml
+@@ -16,6 +16,7 @@
+ import org.kde.plasma.components as PlasmaComponents3
+ import org.kde.plasma.private.accessibility
+ import org.kde.plasma.workspace.components as PW
++import org.kde.coreaddons as KCoreAddons
+ import org.kde.plasma.workspace.keyboardlayout as Keyboards
+ import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+ import org.kde.kirigami as Kirigami
+@@ -24,6 +25,8 @@
+ 
+ import org.kde.plasma.private.sessions
+ import org.kde.breeze.components
++
++import "session" as Sequoia
+ 
+ Item {
+     id: lockScreenUi
+@@ -51,7 +54,10 @@
+         lockScreenRoot.uiVisible = true
+     }
+ 
+-    property string pendingPassword
++    // KScreenLocker's QQuickViews share a context. Capture this view's wallpaper
++    // before the context property is updated for the next output.
++    property Item screenBackdrop
++    Component.onCompleted: screenBackdrop = wallpaper
+ 
+     Kirigami.Theme.inherit: false
+     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+@@ -62,12 +68,11 @@
+             if (kind != 0) { // if this is coming from the noninteractive authenticators
+                 return;
+             }
+-            const msg = i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed");
+-            lockScreenUi.handleMessage(msg);
++            lockScreenRoot.uiVisible = true;
+             root.clearPassword();
++            mainBlock.rejectPassword();
+             authenticator.startAuthenticating();
+             notificationRemoveTimer.restart();
+-            rejectPasswordAnimation.start();
+         }
+ 
+         function onSucceeded() {
+@@ -130,17 +135,13 @@
+         }
+     }
+ 
+-    RejectPasswordAnimation {
+-        id: rejectPasswordAnimation
+-        target: mainBlock
+-    }
+-
+     MouseArea {
+         id: lockScreenRoot
+ 
+         property bool uiVisible: false
+         property bool seenPositionChange: false
+-        property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || Keyboards.KWinVirtualKeyboard.visible)
++        property bool blockUI: powerMenu.opened || (containsMouse && (mainStack.depth > 1
++            || mainBlock.mainPasswordBox.text.length > 0 || Keyboards.KWinVirtualKeyboard.visible))
+ 
+         x: parent.x
+         y: parent.y
+@@ -236,13 +237,14 @@
+ 
+         WallpaperFader {
+             anchors.fill: parent
++            visible: false
+             state: lockScreenRoot.uiVisible ? "on" : "off"
+             mainStack: mainStack
+             footer: footer
+             clock: clock
+             alwaysShowClock: config.alwaysShowClock && !config.hideClockWhenIdle
+ 
+-            Component.onCompleted: source = wallpaper
++            source: lockScreenUi.screenBackdrop
+         }
+ 
+         DropShadow {
+@@ -264,13 +266,70 @@
+             }
+         }
+ 
+-        Clock {
++        Sequoia.SessionClock {
+             id: clock
+             property Item shadow: clockShadow
+             visible: y > 0 && config.alwaysShowClock
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            y: (mainBlock.userList.y + mainStack.y)/2 - height/2
+-            Layout.alignment: Qt.AlignBaseline
++            backdrop: lockScreenUi.screenBackdrop
++        }
++
++        Sequoia.SessionStatus {
++            readonly property string keyboardName: keyboardLayoutSwitcher.layoutNames.shortName
++            anchors.top: parent.top
++            anchors.right: parent.right
++            anchors.topMargin: Sequoia.SessionStyle.layout.statusTopInset
++            anchors.rightMargin: Sequoia.SessionStyle.layout.statusTrailingInset
++            height: Sequoia.SessionStyle.metrics.menuBarHeight
++            z: 2
++
++            layoutLabel: keyboardName.toLowerCase() === "us" ? "U.S." : keyboardName
++            layoutDescription: keyboardLayoutSwitcher.layoutNames.longName
++            layoutInteractive: keyboardLayoutSwitcher.hasMultipleKeyboardLayouts
++            onLayoutRequested: {
++                keyboardLayoutSwitcher.keyboardLayout.switchToNextLayout()
++                identity.focusPassword()
++            }
++            powerVisible: sessionManagement.canSuspend || sessionManagement.canHibernate || sessionManagement.canSwitchUser
++            powerLabel: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Power and session")
++            onPowerRequested: button => {
++                lockScreenRoot.uiVisible = true
++                powerMenu.popup(button, button.width - powerMenu.width, button.height)
++            }
++        }
++
++        Sequoia.SessionMenu {
++            id: powerMenu
++
++            MenuItem {
++                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Slee&p")
++                icon.name: "system-suspend"
++                visible: sessionManagement.canSuspend
++                height: visible ? implicitHeight : 0
++                onTriggered: sessionManagement.suspend()
++            }
++            MenuItem {
++                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "&Hibernate")
++                icon.name: "system-suspend-hibernate"
++                visible: sessionManagement.canHibernate
++                height: visible ? implicitHeight : 0
++                onTriggered: sessionManagement.hibernate()
++            }
++            MenuItem {
++                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Switch &User")
++                icon.name: "system-switch-user"
++                visible: sessionManagement.canSwitchUser
++                height: visible ? implicitHeight : 0
++                onTriggered: sessionManagement.switchUser()
++            }
++        }
++
++        PW.KeyboardLayoutSwitcher {
++            id: keyboardLayoutSwitcher
++            visible: false
++        }
++
++        KCoreAddons.KUser {
++            id: account
+         }
+ 
+         ListModel {
+@@ -287,15 +346,41 @@
+             }
+         }
+ 
+-        Connections {
+-            target: authenticator
+-            function onPamTimeoutChanged(): void {
+-                if (!authenticator.pamTimeout && lockScreenUi.pendingPassword.length > 0) {
+-                    authenticator.respond(lockScreenUi.pendingPassword);
+-                    lockScreenUi.pendingPassword = "";
+-                    mainBlock.enabled = true;
+-                }
+-            }
++        Sequoia.SessionAvatar {
++            id: identity
++            readonly property string accountName: account.fullName || account.loginName
++            y: authLayout.avatarCenter - height / 2
++            source: account.faceIconUrl
++            Accessible.name: accountName
++            Accessible.role: Accessible.Button
++            Accessible.onPressAction: focusPassword()
++            visible: !Keyboards.KWinVirtualKeyboard.visible
++
++            function focusPassword() {
++                lockScreenRoot.uiVisible = true
++                mainBlock.mainPasswordBox.forceActiveFocus()
++            }
++
++            TapHandler { onTapped: identity.focusPassword() }
++        }
++
++        Text {
++            anchors.horizontalCenter: parent.horizontalCenter
++            y: authLayout.nameCenter - height / 2
++            visible: identity.visible && !lockScreenRoot.uiVisible
++            text: identity.accountName
++            color: Sequoia.SessionStyle.colors.foreground
++            font.family: Sequoia.SessionStyle.fonts.text
++            font.pixelSize: Sequoia.SessionStyle.layout.accountNameSize
++            font.weight: Font.DemiBold
++            Accessible.ignored: true
++        }
++
++        Sequoia.SessionAuthLayout {
++            id: authLayout
++            screenHeight: lockScreenRoot.height
++            // The compact field is centered, away from the controls in the corners.
++            bottomEdge: lockScreenRoot.height - footer.anchors.margins
+         }
+ 
+         StackView {
+@@ -304,6 +389,8 @@
+                 left: parent.left
+                 right: parent.right
+             }
++            y: Keyboards.KWinVirtualKeyboard.visible ? 0 : authLayout.authCenter
++                - authLayout.centerIn(mainBlock.passwordRow, mainBlock)
+             height: lockScreenRoot.height + Kirigami.Units.gridUnit * 3
+             focus: true //StackView is an implicit focus scope, so we need to give this focus so the item inside will have it
+ 
+@@ -313,8 +400,9 @@
+             initialItem: MainBlock {
+                 id: mainBlock
+                 lockScreenUiVisible: lockScreenRoot.uiVisible
+-
+-                showUserList: userList.y + mainStack.y > 0
++                passwordBackdrop: lockScreenUi.screenBackdrop
++
++                showUserList: false
+ 
+                 StackView.onStatusChanged: {
+                     // prepare for presenting again to the user
+@@ -396,40 +484,11 @@
+                     return parts.join(" • ");
+                 }
+ 
+-                onPasswordResult: password => {
+-                    if (authenticator.pamTimeout) {
+-                        lockScreenUi.pendingPassword = password
+-                        mainBlock.enabled = false
+-                    } else {
+-                        authenticator.respond(password)
+-                    }
+-                }
+-
+-                actionItems: [
+-                    ActionButton {
+-                        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Slee&p")
+-                        icon.name: "system-suspend"
+-                        onClicked: sessionManagement.suspend()
+-                        visible: sessionManagement.canSuspend
+-                    },
+-                    ActionButton {
+-                        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "&Hibernate")
+-                        icon.name: "system-suspend-hibernate"
+-                        onClicked: sessionManagement.hibernate()
+-                        visible: sessionManagement.canHibernate
+-                    },
+-                    ActionButton {
+-                        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Switch &User")
+-                        icon.name: "system-switch-user"
+-                        onClicked: {
+-                            sessionManagement.switchUser();
+-                        }
+-                        visible: sessionManagement.canSwitchUser
+-                    }
+-                ]
++                onPasswordResult: password => authenticator.respond(password)
++
++                actionItemsVisible: false
++                // The shared session layout measures its first action item.
++                actionItems: [Item {}]
+ 
+                 Loader {
+                     Layout.topMargin: Kirigami.Units.smallSpacing // some distance to the password field
+@@ -473,6 +532,7 @@
+ 
+                 focusPolicy: Qt.TabFocus
+                 text: i18ndc("plasma_shell_org.kde.plasma.desktop", "Button to show/hide virtual keyboard", "Virtual Keyboard")
++                display: AbstractButton.IconOnly
+                 icon.name: Keyboards.KWinVirtualKeyboard.visible ? "input-keyboard-virtual-on" : "input-keyboard-virtual-off"
+                 onClicked: {
+                     if (Keyboards.KWinVirtualKeyboard.visible) {
+@@ -494,39 +554,10 @@
+                 }
+             }
+ 
+-            PlasmaComponents3.ToolButton {
+-                id: keyboardButton
+-
+-                focusPolicy: Qt.TabFocus
+-                Accessible.description: i18ndc("plasma_shell_org.kde.plasma.desktop", "Button to change keyboard layout", "Switch layout")
+-                icon.name: "input-keyboard"
+-
+-                PW.KeyboardLayoutSwitcher {
+-                    id: keyboardLayoutSwitcher
+-
+-                    anchors.fill: parent
+-                    acceptedButtons: Qt.NoButton
+-                }
+-
+-                text: keyboardLayoutSwitcher.layoutNames.longName
+-                onClicked: keyboardLayoutSwitcher.keyboardLayout.switchToNextLayout()
+-
+-                visible: keyboardLayoutSwitcher.hasMultipleKeyboardLayouts
+-
+-                Layout.fillHeight: true
+-                containmentMask: Item {
+-                    parent: keyboardButton
+-                    anchors.fill: parent
+-                    anchors.leftMargin: virtualKeyboardButton.visible ? 0 : -footer.anchors.margins
+-                    anchors.bottomMargin: -footer.anchors.margins
+-                }
+-            }
+-
+             Item {
+                 Layout.fillWidth: true
+             }
+ 
+-            Battery {}
+         }
+     }
+ }
+--- a/desktoppackage/contents/lockscreen/MainBlock.qml
++++ b/desktoppackage/contents/lockscreen/MainBlock.qml
+@@ -15,6 +15,7 @@
+ import org.kde.kscreenlocker as ScreenLocker
+ 
+ import org.kde.breeze.components
++import "session" as Sequoia
+ 
+ SessionManagementScreen {
+     id: sessionManager
+@@ -23,6 +24,14 @@
+     readonly property alias mainPasswordBox: passwordBox
+     property bool lockScreenUiVisible: false
+     property alias showPassword: passwordBox.showPassword
++    property Item passwordBackdrop
++    readonly property alias passwordRow: passwordLayout
++
++    function rejectPassword() {
++        passwordBox.forceActiveFocus();
++        passwordBox.Accessible.announce(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed"));
++        rejectAnimation.restart();
++    }
+ 
+     //the y position that should be ensured visible when the on screen keyboard is visible
+     property int visibleBoundary: mapFromItem(loginButton, 0, 0).y
+@@ -56,15 +65,43 @@
+ 
+     RowLayout {
+         id: passwordLayout
++        Layout.alignment: Qt.AlignHCenter
+         Layout.fillWidth: true
++        Layout.maximumWidth: Sequoia.SessionStyle.layout.authWidth
++        spacing: 0
++        transform: Translate { x: shakeOffset.x }
++
++        RejectPasswordPathAnimation {
++            id: rejectAnimation
++            target: Item { id: shakeOffset }
++        }
+ 
+         PlasmaExtras.PasswordField {
+             id: passwordBox
+-            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
++            font.family: Sequoia.SessionStyle.fonts.text
++            font.pixelSize: text.length > 0 ? Sequoia.SessionStyle.layout.authBulletSize : Sequoia.SessionStyle.metrics.type.body
+             Layout.fillWidth: true
++            Layout.minimumWidth: 0
++            Layout.preferredHeight: Sequoia.SessionStyle.layout.authHeight
++            leftPadding: Sequoia.SessionStyle.layout.authLeadingPadding
++            rightPadding: Sequoia.SessionStyle.layout.authTrailingPadding
++            color: Sequoia.SessionStyle.colors.foreground
++            selectionColor: Sequoia.SessionStyle.palette.selection.textBackground
++            selectedTextColor: Sequoia.SessionStyle.palette.selection.foreground
++            placeholderTextColor: Sequoia.SessionStyle.colors.passwordPlaceholder
++            passwordCharacter: "\u25cf"
++            passwordMaskDelay: 0
++            rightActions: []
++            background: Sequoia.SessionPasswordSurface {
++                x: LayoutMirroring.enabled ? -loginButton.width : 0
++                width: passwordLayout.width
++                height: passwordLayout.height
++                backdrop: sessionManager.passwordBackdrop
++                buttonFocused: loginButton.activeFocus
++            }
+             text: PasswordSync.password
+ 
+-            placeholderText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")
++            placeholderText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Enter Password")
+             focus: true
+ 
+             // In Qt this is implicitly active based on focus rather than visibility
+@@ -113,10 +150,15 @@
+         PlasmaComponents3.Button {
+             id: loginButton
+             Accessible.name: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button accessible only", "Unlock")
+-            Layout.preferredHeight: passwordBox.implicitHeight
+-            Layout.preferredWidth: loginButton.Layout.preferredHeight
+-
+-            icon.name: LayoutMirroring.enabled ? "go-previous" : "go-next"
++            Layout.preferredHeight: Sequoia.SessionStyle.layout.authHeight
++            Layout.preferredWidth: Sequoia.SessionStyle.layout.authHeight
++            opacity: passwordBox.text.length > 0 || activeFocus ? 1 : 0
++            background: null
++
++            contentItem: Sequoia.SessionPasswordArrow {
++                mirrored: loginButton.LayoutMirroring.enabled
++                highlighted: loginButton.hovered || loginButton.activeFocus
++            }
+ 
+             onClicked: sessionManager.startLogin()
+             Keys.onEnterPressed: clicked()

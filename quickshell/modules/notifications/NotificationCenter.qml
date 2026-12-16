@@ -1,0 +1,172 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import org.kde.notificationmanager as KDE
+import qs.design
+import qs.i18n
+import qs.services
+
+StatusPopover {
+    id: center
+    required property ShellScreen targetScreen
+    readonly property var feed: NotificationService.history
+    readonly property bool hasHistory: history.count > 0
+    // The list's content height is an estimate that shifts while scrolling; the window keeps its size until the scroll stops.
+    property real heldHeight: 0
+    readonly property real preferredHeight: hasHistory ? Math.max(75, history.contentHeight) + 35 : 76
+    readonly property real heightLimit: Math.max(1, (targetScreen?.height ?? 720) - Theme.metrics.menuBarHeight - 80)
+
+    chrome: false
+    closeOnOpener: false
+    preferredWidth: Theme.metrics.notificationCardWidth + 2 * Theme.metrics.notificationSideInset
+    height: Math.min(heightLimit, heldHeight || preferredHeight) + topPadding + bottomPadding
+
+    onAboutToShow: NotificationService.openCenter(center)
+    onAboutToHide: releaseCenter()
+    onTargetScreenChanged: if (!targetScreen) close()
+    Component.onDestruction: releaseCenter()
+
+    function releaseCenter() {
+        if (NotificationCenterState.activeCenter === center) NotificationCenterState.activeCenter = null
+    }
+
+    Connections {
+        target: NotificationCenterState
+        function onActiveCenterChanged() {
+            if (center.visible && NotificationCenterState.activeCenter !== center) center.close()
+        }
+    }
+
+    function setGroupExpanded(row: int, expanded: bool) {
+        const index = feed.index(row, 0)
+        if (!index.valid) return
+        const group = feed.makePersistentModelIndex(feed.groupIndex(index))
+        if (feed.setData(index, expanded, KDE.Notifications.IsGroupExpandedRole) && group.valid)
+            history.positionViewAtIndex(group.row, ListView.Contain)
+    }
+
+    contentItem: FocusScope {
+        ShellListView {
+            id: history
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: clearAll.top; bottomMargin: 3 }
+            visible: center.hasHistory
+            model: center.visible ? center.feed : null
+            clip: true
+            onMovementStarted: center.heldHeight = center.height - center.topPadding - center.bottomPadding
+            onMovementEnded: center.heldHeight = 0
+            onVisibleChanged: if (!visible) center.heldHeight = 0
+            boundsBehavior: Flickable.StopAtBounds
+            keyNavigationEnabled: false
+            cacheBuffer: 360
+            delegate: Item {
+                id: historyRow
+                required property int index
+                required property var model
+                readonly property bool group: !!model?.isGroup
+                readonly property bool expanded: !!model?.isGroupExpanded
+                readonly property int stackCount: !group && model?.isInGroup && !expanded ? model.groupChildrenCount : 1
+
+                width: ListView.view.width
+                height: group && !expanded ? 0 : cell.height + 7
+
+                Loader {
+                    id: cell
+                    x: Theme.metrics.notificationSideInset
+                    y: 4
+                    width: Math.max(1, historyRow.width - 2 * x)
+                    active: !historyRow.group || historyRow.expanded
+                    sourceComponent: historyRow.group ? groupHeader : notification
+                }
+
+                Component {
+                    id: groupHeader
+                    RowLayout {
+                        spacing: 6
+                        height: implicitHeight
+                        ShellText {
+                            Layout.fillWidth: true
+                            text: historyRow.model?.applicationName || historyRow.model?.desktopEntry || I18n.strings.unknownNotificationSource
+                            role: ShellText.Heading
+                            elide: Text.ElideRight
+                        }
+                        CapsuleButton {
+                            text: I18n.strings.showLess
+                            onClicked: center.setGroupExpanded(historyRow.index, false)
+                        }
+                        CapsuleButton {
+                            id: clearGroup
+                            round: true
+                            symbol: "close"
+                            enabled: !!historyRow.model?.closable
+                            Accessible.name: I18n.strings.clearNotificationGroup
+                            ShellToolTip { visible: clearGroup.hovered; text: clearGroup.Accessible.name }
+                            onClicked: center.feed.close(center.feed.index(historyRow.index, 0))
+                        }
+                    }
+                }
+
+                Component {
+                    id: notification
+                    Item {
+                        readonly property int stackDepth: Math.min(2, historyRow.stackCount - 1) * 5
+                        height: card.height + stackDepth
+                        Item {
+                            visible: historyRow.stackCount > 1
+                            anchors { left: parent.left; right: parent.right }
+                            y: card.height - 3
+                            height: parent.stackDepth + 3
+                            clip: true
+                            NotificationSurface {
+                                visible: historyRow.stackCount > 2
+                                anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16 }
+                                y: -19
+                                height: 32
+                            }
+                            NotificationSurface {
+                                anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
+                                y: -24
+                                height: 32
+                            }
+                        }
+                        NotificationCard {
+                            id: card
+                            width: parent.width
+                            entry: historyRow.model
+                            feed: center.feed
+                            row: historyRow.index
+                            stackCount: historyRow.stackCount
+                            showSource: !historyRow.model?.isInGroup || !historyRow.expanded || !!historyRow.model?.originName
+                            onExpandGroup: center.setGroupExpanded(row, true)
+                            onActiveFocusChanged: if (activeFocus) history.positionViewAtIndex(row, ListView.Contain)
+                        }
+                    }
+                }
+            }
+        }
+
+        NotificationSurface {
+            visible: !center.hasHistory
+            anchors { fill: parent; leftMargin: Theme.metrics.notificationSideInset; rightMargin: Theme.metrics.notificationSideInset; topMargin: 4; bottomMargin: 4 }
+            ShellText {
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: I18n.strings.noNotifications
+                role: ShellText.Section
+            }
+        }
+
+        CapsuleButton {
+            id: clearAll
+            anchors { bottom: parent.bottom; bottomMargin: 4; horizontalCenter: parent.horizontalCenter }
+            visible: center.hasHistory
+            text: I18n.strings.clearAllNotifications
+            onClicked: NotificationService.clearHistory()
+            background: NotificationSurface {
+                radius: height / 2
+                hovered: clearAll.hovered || clearAll.down
+                keyboardFocus: clearAll.visualFocus
+            }
+        }
+    }
+}

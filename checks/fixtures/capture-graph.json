@@ -1,0 +1,36 @@
+[
+  [
+    { "id": 1, "type": "PipeWire:Interface:Device", "info": { "props": { "device.api": "alsa" } } },
+    { "id": 2, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Audio/Source", "device.id": 1 } } },
+    { "id": 3, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Audio", "application.id": "org.example.Call.desktop" } } },
+    { "id": 4, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Video/Source", "device.api": "v4l2" } } },
+    { "id": 5, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Video", "application.name": "Camera app" } } },
+    { "id": 6, "type": "PipeWire:Interface:Client", "info": { "props": { "application.process.binary": ".kwin_wayland-wrapped" } } },
+    { "id": 7, "type": "PipeWire:Interface:Node", "info": { "props": { "media.name": "kwin-screencast-Virtual-1", "client.id": 6 } } },
+    { "id": 8, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Video", "application.process.binary": ".recorder-wrapped" } } },
+    { "id": 9, "type": "PipeWire:Interface:Port", "info": { "props": { "port.monitor": "true" } } },
+    { "id": 10, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Audio", "stream.capture.sink": true } } },
+    { "id": 11, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Audio", "media.name": "peak detect" } } },
+    { "id": 12, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Audio/Source", "node.virtual": true, "device.api": "alsa" } } },
+    { "id": 13, "type": "PipeWire:Interface:Client", "info": { "props": { "application.process.id": "4242" } } },
+    { "id": 14, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Video", "client.id": 13, "application.process.id": 1234, "application.name": "Preview via client" } } },
+    { "id": 15, "type": "PipeWire:Interface:Node", "info": { "props": { "media.class": "Stream/Input/Video", "application.process.id": "4242", "application.name": "Preview via node" } } },
+    { "id": 21, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 2, "input-node-id": 3 } },
+    { "id": 22, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 2, "input-node-id": 3 } },
+    { "id": 23, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 4, "input-node-id": 5 } },
+    { "id": 24, "type": "PipeWire:Interface:Link", "info": { "state": "paused", "output-node-id": 7, "input-node-id": 8 } },
+    { "id": 25, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 2, "output-port-id": 9, "input-node-id": 3 } },
+    { "id": 26, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 2, "input-node-id": 10 } },
+    { "id": 27, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 2, "input-node-id": 11 } },
+    { "id": 28, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 12, "input-node-id": 3 } },
+    { "id": 29, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 7, "input-node-id": 14 } },
+    { "id": 30, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 7, "input-node-id": 15 } }
+  ],
+  [
+    { "id": 23, "info": null },
+    { "id": 21, "info": null }
+  ],
+  [
+    { "id": 24, "type": "PipeWire:Interface:Link", "info": { "state": "active", "output-node-id": 7, "input-node-id": 8 } }
+  ]
+]

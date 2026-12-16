@@ -1,0 +1,12 @@
+KeyboardButton.qml: ReferenceError: keyboard is not defined
+Login.qml: TypeError: Cannot read property 'needsPassword' of null
+Main.qml: ReferenceError: keyboard is not defined
+Main.qml: ReferenceError: sddm is not defined
+Main.qml: ReferenceError: userModel is not defined
+Main.qml: TypeError: Cannot call method 'hasOwnProperty' of undefined
+MainBlock.qml: ReferenceError: authenticator is not defined
+MainBlock.qml: TypeError: Cannot read property 'Fingerprint' of undefined
+MainBlock.qml: TypeError: Cannot read property 'Smartcard' of undefined
+SessionButton.qml: ReferenceError: sessionModel is not defined
+SessionButton.qml: TypeError: Cannot read property 'text' of null
+SessionManagementScreen.qml: TypeError: Cannot read property 'implicitWidth' of undefined

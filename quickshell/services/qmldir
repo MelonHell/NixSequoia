@@ -1,0 +1,25 @@
+module qs.services
+singleton ApplicationMenu 1.0 ApplicationMenu.qml
+singleton AudioService 1.0 AudioService.qml
+singleton CaptureActivity 1.0 CaptureActivity.qml
+singleton BluetoothService 1.0 BluetoothService.qml
+singleton DockFolders 1.0 DockFolders.qml
+EdgeAutoHide 1.0 EdgeAutoHide.qml
+singleton FileOperations 1.0 FileOperations.qml
+FolderContents 1.0 FolderContents.qml
+singleton KeepAwake 1.0 KeepAwake.qml
+singleton NetworkStatus 1.0 NetworkStatus.qml
+singleton NotificationService 1.0 NotificationService.qml
+singleton PopupFocus 1.0 PopupFocus.qml
+singleton RemovableDevices 1.0 RemovableDevices.qml
+ServiceProcess 1.0 ServiceProcess.qml
+singleton SystemState 1.0 SystemState.qml
+singleton SystemStatus 1.0 SystemStatus.qml
+singleton TaskService 1.0 TaskService.qml
+singleton ScreenService 1.0 ScreenService.qml
+singleton ThumbnailRequests 1.0 ThumbnailRequests.qml
+singleton DockIndicators 1.0 DockIndicators.qml
+singleton RecentApps 1.0 RecentApps.qml
+singleton WindowCommands 1.0 WindowCommands.qml
+singleton NotificationCenterState 1.0 NotificationCenterState.qml
+OperationTracker 1.0 OperationTracker.qml

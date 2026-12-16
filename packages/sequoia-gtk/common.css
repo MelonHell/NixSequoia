@@ -1,0 +1,363 @@
+/* Alpha colors in the palette are overlays on the current surface. */
+window, dialog, .background {
+  background-color: @seq_surface_window;
+  color: @seq_text_label;
+}
+
+window.csd decoration {
+  border-radius: @windowRadius@px;
+  box-shadow: 0 0 0 1px @seq_state_strongBorder, 0 8px 24px @seq_state_popupShadow;
+}
+
+window.csd decoration:backdrop {
+  box-shadow: 0 0 0 1px @seq_state_border, 0 4px 12px @seq_state_popupShadow;
+}
+
+headerbar, .titlebar {
+  background: @seq_surface_toolbar;
+  border-bottom: 1px solid @seq_state_separator;
+  box-shadow: none;
+  color: @seq_text_label;
+}
+
+.csd headerbar, .csd .titlebar {
+  border-top-left-radius: @windowRadius@px;
+  border-top-right-radius: @windowRadius@px;
+}
+
+headerbar:backdrop, .titlebar:backdrop {
+  background: @seq_surface_secondary;
+  color: @seq_text_secondaryLabel;
+}
+
+.maximized headerbar, .maximized .titlebar,
+.fullscreen headerbar, .fullscreen .titlebar,
+.tiled headerbar, .tiled .titlebar {
+  border-radius: 0;
+}
+
+.sidebar, placessidebar, .navigation-sidebar {
+  background-color: @seq_surface_sidebar;
+  color: @seq_text_label;
+}
+
+.view, textview text {
+  background-color: @seq_surface_content;
+  color: @seq_text_document;
+}
+
+button, entry, spinbutton, combobox button, dropdown button,
+checkbutton check, checkbutton radio, menuitem check, menuitem radio {
+  background: @seq_surface_control;
+  border: 1px solid @seq_state_border;
+  border-radius: @controlRadius@px;
+  box-shadow: none;
+  color: @seq_text_label;
+  text-shadow: none;
+}
+
+button.flat, .flat button, spinbutton button, menubar button {
+  background: transparent;
+  border-color: transparent;
+}
+
+button:hover, entry:hover, spinbutton:hover,
+checkbutton:hover check, checkbutton:hover radio {
+  background-color: @seq_surface_pressedControl;
+  border-color: @seq_state_strongBorder;
+}
+
+button:active {
+  background: @seq_surface_pressedControl;
+  border-color: @seq_state_strongBorder;
+}
+
+button:checked, button:checked:hover {
+  background: @seq_control_accentFill;
+  border-color: transparent;
+  color: @seq_selection_foreground;
+}
+
+button.flat:hover, .flat button:hover, spinbutton button:hover, menubar button:hover {
+  background: @seq_state_hover;
+  border-color: transparent;
+}
+
+button.flat:active, button.flat:checked, .flat button:active, spinbutton button:active {
+  background: @seq_state_pressed;
+}
+
+entry, spinbutton {
+  background-color: @seq_surface_content;
+}
+
+entry:focus, spinbutton:focus-within {
+  background-color: @seq_surface_content;
+  border-color: @seq_control_accent;
+}
+
+button:focus, entry:focus, spinbutton:focus,
+checkbutton:focus, switch:focus, scale:focus {
+  outline: 2px solid alpha(@seq_control_accent, 0.65);
+  outline-offset: 1px;
+}
+
+entry placeholder, .dim-label {
+  color: @seq_text_secondaryLabel;
+}
+
+checkbutton check:checked, checkbutton check:indeterminate,
+checkbutton radio:checked, menuitem check:checked, menuitem check:indeterminate,
+menuitem radio:checked, switch:checked {
+  background-color: @seq_control_accentFill;
+  border-color: transparent;
+  color: @seq_selection_foreground;
+}
+
+button.suggested-action {
+  background: @seq_control_accentFill;
+  border-color: transparent;
+  color: @seq_selection_foreground;
+}
+
+button.suggested-action:hover {
+  background: mix(@seq_control_accentFill, @seq_selection_foreground, 0.10);
+}
+
+button.suggested-action:active, button.suggested-action:checked {
+  background: @seq_selection_activeBackground;
+}
+
+entry.error {
+  color: @seq_system_red;
+  border-color: alpha(@seq_system_red, 0.55);
+}
+
+button.destructive-action {
+  background: mix(@seq_surface_control, @seq_system_red, 0.18);
+  border-color: alpha(@seq_system_red, 0.55);
+  color: @seq_text_document;
+}
+
+button.destructive-action:hover {
+  background: mix(@seq_surface_control, @seq_system_red, 0.28);
+}
+
+button.destructive-action:active, button.destructive-action:checked {
+  background: mix(@seq_surface_control, @seq_system_red, 0.38);
+}
+
+button:disabled, button.suggested-action:disabled, button.destructive-action:disabled,
+entry:disabled, spinbutton:disabled,
+checkbutton:disabled check, checkbutton:disabled radio, switch:disabled {
+  background: @seq_surface_toolbar;
+  border-color: @seq_state_border;
+  color: @seq_text_tertiaryLabel;
+  outline: none;
+}
+
+button.flat:disabled, .flat button:disabled, spinbutton button:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+
+*:disabled {
+  color: @seq_text_tertiaryLabel;
+}
+
+button:backdrop:not(:disabled), entry:backdrop:not(:disabled), spinbutton:backdrop:not(:disabled),
+checkbutton:backdrop:not(:disabled), switch:backdrop:not(:disabled) {
+  color: @seq_text_secondaryLabel;
+}
+
+button.suggested-action:backdrop:not(:disabled) {
+  background: @seq_selection_inactiveBackground;
+}
+
+checkbutton radio, menuitem radio {
+  border-radius: 50%;
+}
+
+switch {
+  background: @seq_control_track;
+  border: 1px solid @seq_state_border;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+switch slider {
+  background: @seq_text_document;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px @seq_state_popupShadow;
+}
+
+switch:disabled slider {
+  background: @seq_text_tertiaryLabel;
+}
+
+scale trough, progressbar > trough {
+  background: @seq_control_track;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+scale trough > highlight, progressbar > trough > progress {
+  background: @seq_control_accentFill;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  margin: 0;
+}
+
+scale.horizontal trough, scale.horizontal trough > highlight,
+progressbar.horizontal > trough, progressbar.horizontal > trough > progress {
+  min-height: 4px;
+}
+
+scale.vertical trough, scale.vertical trough > highlight,
+progressbar.vertical > trough, progressbar.vertical > trough > progress {
+  min-width: 4px;
+}
+
+scale trough > slider, scale trough > slider:hover {
+  background: @seq_text_document;
+  border: 1px solid @seq_state_border;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px @seq_state_popupShadow;
+}
+
+scale trough > slider:disabled {
+  background: @seq_text_tertiaryLabel;
+}
+
+scale trough > highlight:disabled, progressbar > trough > progress:backdrop {
+  background: @seq_selection_inactiveBackground;
+}
+
+scrollbar trough {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+scrollbar slider {
+  background: @seq_control_track;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+scrollbar slider:hover {
+  background-color: @seq_text_secondaryLabel;
+}
+
+scrollbar slider:active {
+  background-color: @seq_text_label;
+}
+
+popover > contents, tooltip.background {
+  background: @seq_surface_popover;
+  border: 1px solid @seq_state_separator;
+  border-radius: @menuRadius@px;
+  box-shadow: 0 3px 10px @seq_state_popupShadow;
+  color: @seq_text_label;
+}
+
+popover.menu > contents {
+  background: @seq_surface_menu;
+}
+
+popover > arrow {
+  background-color: @seq_surface_popover;
+  border-color: @seq_state_separator;
+}
+
+popover.menu > arrow {
+  background-color: @seq_surface_menu;
+}
+
+popover modelbutton, menubar > menuitem {
+  border-radius: @controlRadius@px;
+}
+
+popover modelbutton:hover, menubar > menuitem:hover {
+  background: @seq_control_accentFill;
+  color: @seq_selection_foreground;
+}
+
+separator {
+  background-color: @seq_state_separator;
+}
+
+list row:hover, listview row:hover, columnview row:hover,
+flowboxchild:hover, .navigation-sidebar row:hover {
+  background-color: @seq_state_hover;
+}
+
+list row:selected, listview row:selected, columnview row:selected,
+flowboxchild:selected, .view:selected, .navigation-sidebar row:selected {
+  background-color: @seq_selection_activeBackground;
+  color: @seq_selection_foreground;
+}
+
+list row:selected:backdrop, listview row:selected:backdrop, columnview row:selected:backdrop,
+flowboxchild:selected:backdrop, .view:selected:backdrop, .navigation-sidebar row:selected:backdrop {
+  background-color: @seq_selection_inactiveBackground;
+  color: @seq_text_label;
+}
+
+.navigation-sidebar row {
+  border-radius: @controlRadius@px;
+}
+
+selection, textview text selection, entry selection {
+  background: @seq_selection_textBackground;
+  color: @seq_selection_foreground;
+}
+
+selection:backdrop, textview text selection:backdrop, entry selection:backdrop {
+  background: @seq_selection_inactiveBackground;
+}
+
+*:link, link {
+  color: @seq_text_link;
+}
+
+*:visited, link:visited {
+  color: @seq_text_visitedLink;
+}
+
+notebook > header {
+  background: @seq_surface_toolbar;
+  border-color: @seq_state_separator;
+  box-shadow: none;
+}
+
+notebook > header > tabs > tab {
+  border-color: transparent;
+  border-radius: @controlRadius@px;
+  box-shadow: none;
+  color: @seq_text_secondaryLabel;
+}
+
+notebook > header > tabs > tab:hover {
+  background: @seq_state_hover;
+  color: @seq_text_label;
+}
+
+notebook > header > tabs > tab:checked {
+  background: @seq_surface_control;
+  border-color: transparent;
+  color: @seq_text_document;
+}
+
+notebook > header > tabs > tab:disabled {
+  color: @seq_text_tertiaryLabel;
+}
+
+notebook > stack {
+  background-color: @seq_surface_content;
+}

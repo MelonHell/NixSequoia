@@ -1,0 +1,25 @@
+# The kit core: files that the session (SDDM, lock screen, splash) installs next to its own QML.
+# They may import only QtQuick, QtQuick.Controls.Basic, QtQuick.Layouts and QtQuick.Shapes and use only each other:
+# no Quickshell, qs.*, Sequoia.* (check-kit-core.py).
+Appearance.mjs
+ControlBackground.qml
+DynamicMenu.qml
+LevelSlider.qml
+ShellActionRow.qml
+ShellGridView.qml
+ShellListView.qml
+ShellButton.qml
+ShellMenuItem.qml
+ShellMenuSeparator.qml
+ShellPalette.qml
+ShellScrollBar.qml
+ShellScrollView.qml
+ShellSeparator.qml
+ShellStatusText.qml
+ShellText.qml
+ShellTextField.qml
+ShellToggleRow.qml
+ShellToolButton.qml
+StatusIndicators.qml
+StatusSymbol.qml
+Theme.qml

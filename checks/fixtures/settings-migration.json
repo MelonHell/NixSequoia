@@ -1,0 +1,270 @@
+[
+  {
+    "name": "no files",
+    "expected": {
+      "config": {},
+      "state": {}
+    }
+  },
+  {
+    "name": "never saved: empty list without the flag keeps the defaults",
+    "dock": [
+      "[General]",
+      "launchers=@Invalid()",
+      "launchersSaved=false"
+    ],
+    "expected": {
+      "config": {},
+      "state": {}
+    }
+  },
+  {
+    "name": "everything unpinned: empty list with the flag stays empty",
+    "dock": [
+      "[General]",
+      "launchers=@Invalid()",
+      "launchersSaved=true"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "launchers": []
+      }
+    }
+  },
+  {
+    "name": "flag without the key is an empty dock too",
+    "dock": [
+      "[General]",
+      "launchersSaved=true"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "launchers": []
+      }
+    }
+  },
+  {
+    "name": "one pin is written as a plain value",
+    "dock": [
+      "[General]",
+      "launchers=applications:org.kde.kate.desktop",
+      "launchersSaved=true"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "launchers": [
+          "applications:org.kde.kate.desktop"
+        ]
+      }
+    }
+  },
+  {
+    "name": "two pins keep their order",
+    "dock": [
+      "[General]",
+      "launchers=applications:org.kde.konsole.desktop, applications:org.kde.dolphin.desktop",
+      "launchersSaved=true"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "launchers": [
+          "applications:org.kde.konsole.desktop",
+          "applications:org.kde.dolphin.desktop"
+        ]
+      }
+    }
+  },
+  {
+    "name": "pins without the flag are kept (older files)",
+    "dock": [
+      "[General]",
+      "launchers=applications:a.desktop, applications:b.desktop"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "launchers": [
+          "applications:a.desktop",
+          "applications:b.desktop"
+        ]
+      }
+    }
+  },
+  {
+    "name": "hideMode 0",
+    "dock": [
+      "[General]",
+      "hideMode=0"
+    ],
+    "expected": {
+      "config": {
+        "hideMode": "alwaysVisible"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "hideMode 1",
+    "dock": [
+      "[General]",
+      "hideMode=1"
+    ],
+    "expected": {
+      "config": {
+        "hideMode": "dodgeWindows"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "hideMode 2",
+    "dock": [
+      "[General]",
+      "hideMode=2"
+    ],
+    "expected": {
+      "config": {
+        "hideMode": "autoHide"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "stackView 0",
+    "dock": [
+      "[General]",
+      "stackView=0"
+    ],
+    "expected": {
+      "config": {
+        "stackView": "automatic"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "stackView 1",
+    "dock": [
+      "[General]",
+      "stackView=1"
+    ],
+    "expected": {
+      "config": {
+        "stackView": "fan"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "stackView 2",
+    "dock": [
+      "[General]",
+      "stackView=2"
+    ],
+    "expected": {
+      "config": {
+        "stackView": "grid"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "stackView 3",
+    "dock": [
+      "[General]",
+      "stackView=3"
+    ],
+    "expected": {
+      "config": {
+        "stackView": "list"
+      },
+      "state": {}
+    }
+  },
+  {
+    "name": "every setting at once",
+    "shell": [
+      "[General]",
+      "highContrast=true",
+      "language=en"
+    ],
+    "dock": [
+      "[General]",
+      "folders=\"file:///home/u/My, Docs\", file:///home/u/q\\\"x, file:///home/ü/Тест",
+      "history=only.one",
+      "iconSize=64",
+      "launchers=applications:a.desktop, applications:b.desktop",
+      "launchersSaved=true",
+      "magnify=false",
+      "minimizedThumbnails=false",
+      "separators=applications:a.desktop",
+      "showRecent=false",
+      "stackView=3",
+      "hideMode=2",
+      "windowPreviews=false"
+    ],
+    "expected": {
+      "config": {
+        "language": "en",
+        "highContrast": true,
+        "iconSize": 64,
+        "magnify": false,
+        "showRecent": false,
+        "windowPreviews": false,
+        "minimizedThumbnails": false,
+        "hideMode": "autoHide",
+        "stackView": "list"
+      },
+      "state": {
+        "launchers": [
+          "applications:a.desktop",
+          "applications:b.desktop"
+        ],
+        "history": [
+          "only.one"
+        ],
+        "folders": [
+          "file:///home/u/My, Docs",
+          "file:///home/u/q\"x",
+          "file:///home/ü/Тест"
+        ],
+        "separators": [
+          "applications:a.desktop"
+        ]
+      }
+    }
+  },
+  {
+    "name": "broken ini: garbage, bad numbers, unknown enum values, a comment and foreign sections",
+    "shell": [
+      "\u0000\u0001 not an ini",
+      "language=",
+      "highContrast=maybe"
+    ],
+    "dock": [
+      "junk",
+      "[Other]",
+      "iconSize=99",
+      "[General]",
+      "iconSize=abc",
+      "hideMode=7",
+      "stackView=-1",
+      "magnify=1",
+      "launchers=",
+      "history=@Variant(\\0\\0\\0\\x7f)",
+      "folders=",
+      "=novalue",
+      "; comment=1"
+    ],
+    "expected": {
+      "config": {},
+      "state": {
+        "folders": []
+      }
+    }
+  }
+]

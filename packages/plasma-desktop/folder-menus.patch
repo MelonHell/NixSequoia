@@ -1,0 +1,156 @@
+diff --git a/containments/desktop/package/contents/ui/FolderView.qml b/containments/desktop/package/contents/ui/FolderView.qml
+index 2d3873b..5818200 100644
+--- a/containments/desktop/package/contents/ui/FolderView.qml
++++ b/containments/desktop/package/contents/ui/FolderView.qml
+@@ -276,9 +276,11 @@ FocusScope {
+                 if (mouse.buttons & Qt.RightButton) {
+                     clearPressState();
+
+-                    // If it's the desktop, fall through to the desktop context menu plugin
+-                    // Disallow opening contextmenu if we're already creating new items
+-                    if (!dir.usedByContainment && !dir.creatingNewItems) {
++                    // Preserve the containment action if it uses another mouse binding.
++                    if (dir.usedByContainment && mouse.modifiers === Qt.NoModifier
++                            && dir.openDesktopMenu(listener, Qt.point(mouse.x, mouse.y))) {
++                        mouse.accepted = true;
++                    } else if (!dir.usedByContainment && !dir.creatingNewItems) {
+                         dir.openContextMenu(main, mouse.modifiers);
+                         mouse.accepted = true;
+                     }
+@@ -972,8 +974,8 @@ FocusScope {
+                         dir.setSelected(positioner.map(currentIndex));
+                         dir.openContextMenu(currentItem, event.modifiers, false);
+                     } else {
+-                        // Otherwise let the containment handle it.
+-                        event.accepted = false;
++                        event.accepted = event.modifiers === Qt.NoModifier
++                            && dir.openDesktopMenuAtPointer(listener);
+                     }
+                 }
+
+diff --git a/containments/desktop/plugins/folder/CMakeLists.txt b/containments/desktop/plugins/folder/CMakeLists.txt
+index 9ddc1fc..919a095 100644
+--- a/containments/desktop/plugins/folder/CMakeLists.txt
++++ b/containments/desktop/plugins/folder/CMakeLists.txt
+@@ -8,6 +8,8 @@ target_sources(folderplugin PRIVATE
+     applauncher.cpp
+     desktopschemehelper.cpp
+     directorypicker.cpp
++    desktopmenu.cpp
++    desktopmenu.h
+     foldermodel.cpp
+     itemviewadapter.cpp
+     labelgenerator.cpp
+diff --git a/containments/desktop/plugins/folder/foldermodel.cpp b/containments/desktop/plugins/folder/foldermodel.cpp
+index a702141..5455606 100644
+--- a/containments/desktop/plugins/folder/foldermodel.cpp
++++ b/containments/desktop/plugins/folder/foldermodel.cpp
+@@ -9,6 +9,7 @@
+ */
+
+ #include "foldermodel.h"
++#include "desktopmenu.h"
+ #include "debug.h"
+ #include "desktopschemehelper.h"
+ #include "itemviewadapter.h"
+@@ -80,6 +81,7 @@
+
+ #include <Plasma/Applet>
+ #include <Plasma/Containment>
++#include <Plasma/ContainmentActions>
+ #include <Plasma/Corona>
+ #include <PlasmaActivities/Consumer>
+
+@@ -1962,6 +1964,36 @@ void FolderModel::updateActions()
+     }
+ }
+
++bool FolderModel::openDesktopMenu(QQuickItem *item, const QPointF &point)
++{
++    auto *desktop = m_applet ? m_applet->containment() : nullptr;
++    if (!desktop || !item || !m_usedByContainment || !KAuthorized::authorize(QStringLiteral("action/kdesktop_rmb"))
++        || (desktop->corona()->immutability() != Plasma::Types::Mutable && !KAuthorized::authorizeAction(QStringLiteral("plasma/containment_actions")))) {
++        return false;
++    }
++    auto *plugin = desktop->containmentActions().value(QStringLiteral("RightButton;NoModifier"));
++    if (!plugin || plugin->id() != QStringLiteral("org.kde.contextmenu") || plugin->containment() != desktop) {
++        return false;
++    }
++    if (plugin->contextualActions().size() <= 1) {
++        return false; // Let Plasma handle an empty menu or a single directly bound action.
++    }
++    Q_EMIT desktop->contextualActionsAboutToShow();
++    auto *menu = new QMenu;
++    menu->addActions(plugin->contextualActions());
++    if (!DesktopMenu::open(menu, item, item->mapToGlobal(point).toPoint())) {
++        delete menu;
++        return false;
++    }
++    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
++    return true;
++}
++
++bool FolderModel::openDesktopMenuAtPointer(QQuickItem *item)
++{
++    return item && openDesktopMenu(item, item->mapFromGlobal(QCursor::pos()));
++}
++
+ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifiers modifiers, bool openAtPointer)
+ {
+     Q_UNUSED(modifiers)
+@@ -2103,19 +2135,6 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+         }
+     }
+
+-    menu->setAttribute(Qt::WA_TranslucentBackground);
+-    menu->winId(); // force surface creation before ensurePolish call in menu::Popup which happens before show
+-
+-    if (visualParent && menu->windowHandle()) {
+-        menu->windowHandle()->setTransientParent(visualParent->window());
+-    }
+-
+-    if (visualParent && !openAtPointer) {
+-        menu->popup(visualParent->mapToGlobal(visualParent->width(), visualParent->height()).toPoint());
+-    } else {
+-        menu->popup(m_menuPosition);
+-    }
+-
+     connect(menu, &QMenu::aboutToHide, this, [this, menu]() {
+         menu->deleteLater();
+
+@@ -2123,6 +2142,22 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+         if (RemoveAction *removeAction = qobject_cast<RemoveAction *>(m_actionCollection.action(QStringLiteral("remove"))))
+             QCoreApplication::instance()->removeEventFilter(removeAction);
+     });
++
++    const QPoint position = visualParent && !openAtPointer
++        ? visualParent->mapToGlobal(visualParent->width(), visualParent->height()).toPoint()
++        : m_menuPosition;
++    if (m_usedByContainment && DesktopMenu::open(menu, visualParent, position)) {
++        return;
++    }
++
++    menu->setAttribute(Qt::WA_TranslucentBackground);
++    menu->winId(); // force surface creation before ensurePolish call in menu::Popup which happens before show
++
++    if (visualParent && menu->windowHandle()) {
++        menu->windowHandle()->setTransientParent(visualParent->window());
++    }
++
++    menu->popup(position);
+ }
+
+ void FolderModel::openPropertiesDialog()
+diff --git a/containments/desktop/plugins/folder/foldermodel.h b/containments/desktop/plugins/folder/foldermodel.h
+index 96c8bfc..3036600 100644
+--- a/containments/desktop/plugins/folder/foldermodel.h
++++ b/containments/desktop/plugins/folder/foldermodel.h
+@@ -257,6 +257,8 @@ public:
+     Q_INVOKABLE QAction *action(const QString &name) const;
+     QObject *newMenu() const;
+     Q_INVOKABLE void updateActions();
++    Q_INVOKABLE bool openDesktopMenu(QQuickItem *item, const QPointF &point);
++    Q_INVOKABLE bool openDesktopMenuAtPointer(QQuickItem *item);
+     Q_INVOKABLE void openContextMenu(QQuickItem *visualParent = nullptr, Qt::KeyboardModifiers modifiers = Qt::NoModifier, bool openAtPointer = true);
+
+     Q_INVOKABLE void linkHere(const QUrl &sourceUrl);

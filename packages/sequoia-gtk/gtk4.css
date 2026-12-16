@@ -1,0 +1,50 @@
+window.csd {
+  border-radius: @windowRadius@px;
+  box-shadow: 0 0 0 1px @seq_state_strongBorder, 0 8px 24px @seq_state_popupShadow;
+}
+
+window.csd:backdrop {
+  box-shadow: 0 0 0 1px @seq_state_border, 0 4px 12px @seq_state_popupShadow;
+}
+
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+windowcontrols {
+  border-spacing: @titlebarButtonSpacing@px;
+}
+
+/* Default GTK adds 6px to the last hit area. Keep its center and an even stride. */
+headerbar windowcontrols.end {
+  margin-right: -3px;
+}
+
+headerbar windowcontrols.end > button:last-child {
+  padding-right: 0;
+}
+
+progressbar.horizontal > trough > progress,
+progressbar.vertical > trough > progress {
+  margin: 0;
+}
+
+entry:focus-within, spinbutton:focus-within:not(.vertical),
+spinbutton.vertical > text:focus-within {
+  border-color: @seq_control_accent;
+  outline: 2px solid alpha(@seq_control_accent, 0.65);
+  outline-offset: 1px;
+}
+
+entry > text > selection:focus-within,
+spinbutton:not(.vertical) > text > selection:focus-within,
+spinbutton.vertical > text > text > selection:focus-within {
+  background-color: @seq_selection_textBackground;
+  color: @seq_selection_foreground;
+}
+
+popover.menu modelbutton:focus-visible {
+  background-color: @seq_control_accentFill;
+  color: @seq_selection_foreground;
+}

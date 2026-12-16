@@ -1,0 +1,7 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "org.melonhell.sequoia.desktop",
+        "Name": "Sequoia"
+    }
+}

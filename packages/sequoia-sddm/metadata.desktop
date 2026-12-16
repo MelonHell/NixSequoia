@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Sequoia
+Description=Sunrise login and session handoff
+Author=KDE contributors and the Sequoia theme contributors
+License=LGPL-2.0-or-later
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=sequoia
+Theme-API=2.0
+QtVersion=6

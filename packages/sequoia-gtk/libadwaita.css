@@ -1,0 +1,27 @@
+:root {
+  --accent-bg-color: @seq_control_accentFill;
+  --accent-fg-color: @seq_selection_foreground;
+  --accent-color: @seq_text_link;
+  --window-bg-color: @seq_surface_window;
+  --window-fg-color: @seq_text_label;
+  --view-bg-color: @seq_surface_content;
+  --view-fg-color: @seq_text_document;
+  --headerbar-bg-color: @seq_surface_toolbar;
+  --headerbar-fg-color: @seq_text_label;
+  --headerbar-backdrop-color: @seq_surface_secondary;
+  --sidebar-bg-color: @seq_surface_sidebar;
+  --sidebar-fg-color: @seq_text_label;
+  --sidebar-backdrop-color: @seq_surface_secondary;
+  --card-bg-color: @seq_surface_control;
+  --card-fg-color: @seq_text_label;
+  --dialog-bg-color: @seq_surface_window;
+  --dialog-fg-color: @seq_text_label;
+  --popover-bg-color: @seq_surface_popover;
+  --popover-fg-color: @seq_text_label;
+  --window-radius: @windowRadius@px;
+}
+
+/* The shared CSD shadow already includes the frame outline. */
+window.csd {
+  outline: none;
+}

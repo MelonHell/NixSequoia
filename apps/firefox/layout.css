@@ -1,0 +1,96 @@
+    &:not([inFullscreen], [sizemode="fullscreen"], [popup-window], [mini-window], [taskbartab]) #navigator-toolbox:not([tabs-hidden]) {
+      & > #TabsToolbar {
+        background-color: var(--sequoia-tab-strip-background, color-mix(in srgb, var(--toolbar-background-color) 56%, black));
+
+        /* Leave a small drag area before the tab strip. */
+        & > .titlebar-spacer[type="pre-tabs"] {
+          width: 14px;
+        }
+      }
+
+      & > #PersonalToolbar {
+        background-image: none;
+
+        :root:not([uidensity="compact"], [uidensity="touch"]) & toolbarbutton.bookmark-item:not(.subviewbutton) {
+          padding: 6px;
+        }
+      }
+
+      /* Give extra width to the address field as the window grows.
+         Firefox still handles spring sizing and toolbar overflow. */
+      @media (min-width: 850px) {
+        & > #nav-bar:not([customizing]) #nav-bar-customization-target > toolbarspring:not(#vertical-spacer) {
+          max-width: max(12px, calc(112px - (100vw - 850px) / 2));
+        }
+      }
+
+      & #tabbrowser-tabs[orient="horizontal"] {
+        --tab-background-color: transparent;
+        --tab-background-color-selected: var(--toolbar-background-color);
+        --tab-background-color-hover: var(--sequoia-tab-hover, color-mix(in srgb, var(--toolbar-background-color), currentColor 12%));
+        --tab-border-radius: 8px;
+
+        & .tab-content:not([pinned]) {
+          padding-inline: 12px 8px;
+        }
+
+        /* Reserve room for the shoulders of the first and last visible tabs. */
+        & #tabbrowser-arrowscrollbox::part(scrollbox) {
+          padding-inline: var(--tab-border-radius);
+        }
+
+        /* Join the selected tab to the navigation surface. */
+        &:not([movingtab]) .tab-background[selected] {
+          margin-block-end: 0;
+          border-block-end-width: 0;
+          border-end-start-radius: 0;
+          border-end-end-radius: 0;
+        }
+
+        /* The two quarters are paint-only. Keep Firefox's hit targets and
+           scrollbox clipping, and leave split and multiselected tabs alone. */
+        &:not([movingtab]) .tabbrowser-tab[selected]:not([pinned], [multiselected], tab-split-view-wrapper > *) {
+          overflow-clip-margin: var(--tab-border-radius);
+
+          & > .tab-stack > .tab-background {
+            position: relative;
+
+            &::before,
+            &::after {
+              position: absolute;
+              inset-block-end: 0;
+              inline-size: calc(var(--tab-border-radius) + 1px);
+              block-size: var(--tab-border-radius);
+              content: "";
+              pointer-events: none;
+            }
+
+            &::before {
+              right: calc(100% - 1px);
+              background: radial-gradient(circle at left top, transparent calc(var(--tab-border-radius) - 0.5px), var(--tab-background-color-selected) calc(var(--tab-border-radius) + 0.5px));
+            }
+
+            &::after {
+              left: calc(100% - 1px);
+              background: radial-gradient(circle at right top, transparent calc(var(--tab-border-radius) - 0.5px), var(--tab-background-color-selected) calc(var(--tab-border-radius) + 0.5px));
+            }
+          }
+        }
+
+        &:not([movingtab]) .tabbrowser-tab:not([selected], [multiselected], [pinned], :hover)
+          + .tabbrowser-tab:not([selected], [multiselected], [pinned], :hover)
+          > .tab-stack > .tab-content::before {
+          position: absolute;
+          inset-block: 10px;
+          inset-inline-start: 0;
+          inline-size: 1px;
+          background-color: var(--sequoia-tab-divider, color-mix(in srgb, currentColor 16%, transparent));
+          content: "";
+          pointer-events: none;
+        }
+
+        & .tab-close-button {
+          border-radius: var(--border-radius-circle);
+        }
+      }
+    }

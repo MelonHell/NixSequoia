@@ -1,0 +1,246 @@
+export default {
+  "defaultScheme": "dark",
+  "fonts": {
+    "text": "SF Pro Text",
+    "display": "SF Pro Display",
+    "rounded": "SF Pro Rounded",
+    "mono": "SF Mono",
+    "regularPointSize": 10,
+    "smallPointSize": 8,
+    "titlePixelSize": 14
+  },
+  "metrics": {
+    "type": {
+      "body": 13,
+      "supporting": 12,
+      "caption": 11
+    },
+    "controlRadius": 4,
+    "menuRadius": 8,
+    "menuBarHeight": 24,
+    "menuBarBaselineInset": 8,
+    "menuBarPopupGap": 1,
+    "menuBarLabelGap": 20,
+    "popupRadius": 14,
+    "notificationCardWidth": 346,
+    "notificationCardRadius": 16,
+    "notificationSideInset": 6,
+    "session": {
+      "avatarSize": 56,
+      "avatarCenter": 0.862,
+      "authCenter": 0.91,
+      "authWidth": 160,
+      "authHeight": 28,
+      "authLeadingPadding": 14,
+      "authTrailingPadding": 1,
+      "authBulletSize": 9,
+      "accountNameCenter": 0.909,
+      "accountNameSize": 15,
+      "passwordHintCenter": 0.936,
+      "statusTopInset": 2,
+      "statusTrailingInset": 22,
+      "statusSpacing": 16
+    },
+    "statusIndicators": {
+      "batteryOutlineOpacity": 0.76,
+      "networkInactiveOpacity": 0.33
+    },
+    "dolphinPlaces": {
+      "leadingInset": 20,
+      "iconSize": 16,
+      "iconTextGap": 8,
+      "rowGap": 12,
+      "selectionInset": 10,
+      "contentShadowRadius": 1
+    },
+    "cursorSize": 24,
+    "blur": {
+      "strength": 15,
+      "saturation": 100,
+      "noise": 0
+    },
+    "windowFrame": {
+      "radius": 10,
+      "outlineWidth": 1,
+      "outerOutlineWidth": 1,
+      "titlebarPadding": 4,
+      "titlebarButtonSpacing": 0,
+      "titlebarButtonSize": 20,
+      "titlebarButtonDiameter": 12
+    }
+  },
+  "ui": {
+    "type": {
+      "badge": 10,
+      "title": 14,
+      "heading": 16,
+      "barSymbol": 20,
+      "search": 24,
+      "weight": {
+        "medium": 500,
+        "semibold": 600,
+        "bold": 700
+      }
+    },
+    "radius": {
+      "tiny": 2,
+      "row": 7,
+      "field": 8
+    },
+    "space": {
+      "xxs": 2,
+      "xs": 4,
+      "s": 6,
+      "m": 8,
+      "l": 12,
+      "xl": 16
+    },
+    "size": {
+      "menuRow": 22,
+      "scrollBar": 5,
+      "tail": 8,
+      "tile": 50
+    },
+    "motion": {
+      "instant": 105,
+      "quick": 120,
+      "standard": 150,
+      "slow": 220,
+      "loop": 1160
+    },
+    "delay": {
+      "tooltip": 500,
+      "dockTooltip": 450,
+      "dockTooltipPreview": 300,
+      "dockPreview": 650,
+      "spotlightHint": 700,
+      "taskPreview": 360,
+      "debounce": 120,
+      "settle": 80,
+      "wheelIdle": 300,
+      "confirm": 4000,
+      "launchBounce": 12000,
+      "publish": 60
+    },
+    "focus": {
+      "ringWidth": 1
+    }
+  },
+  "schemes": {
+    "dark": {
+      "dark": true,
+      "assets": {
+        "iconTheme": "WhiteSur-dark",
+        "cursorTheme": "macOS",
+        "colorScheme": "MacSequoiaDark",
+        "gtkTheme": "Sequoia-Dark",
+        "kvantumTheme": "Sequoia-Dark",
+        "kvantumCompatibility": "macsequoia-compat.svg",
+        "plasmaStyleDirectory": "plasma-style",
+        "wallpaper": {
+          "metadata": "wallpaper.json",
+          "url": "https://media.512pixels.net/downloads/macos-wallpapers-6k/15-Sequoia-Sunrise.png",
+          "hash": "sha256-E5+AgiNXZzatCQkb4DYVBprtbRtx8AD4okH43nVUZfM="
+        }
+      },
+      "palette": {
+        "system": {
+          "blue": "#0A84FF",
+          "red": "#FF453A",
+          "green": "#32D74B",
+          "orange": "#FF9F0A",
+          "yellow": "#FFD60A",
+          "purple": "#BF5AF2",
+          "pink": "#FF375F",
+          "indigo": "#5E5CE6",
+          "mint": "#63E6E2",
+          "teal": "#6AC4DC",
+          "cyan": "#5AC8F5",
+          "brown": "#AC8E68",
+          "gray": "#98989D"
+        },
+        "surface": {
+          "content": "#1E1E1E",
+          "secondary": "#232323",
+          "sidebar": "#282828",
+          "dolphinPlacesTint": "#A6282828",
+          "toolbar": "#2C2C2C",
+          "window": "#323232",
+          "popover": "#363636",
+          "menu": "#383838",
+          "control": "#414141",
+          "pressedControl": "#505050"
+        },
+        "text": {
+          "label": "#D9FFFFFF",
+          "secondaryLabel": "#8CFFFFFF",
+          "tertiaryLabel": "#40FFFFFF",
+          "quaternaryLabel": "#1AFFFFFF",
+          "placeholder": "#80FFFFFF",
+          "document": "#FFFFFF",
+          "link": "#419CFF",
+          "visitedLink": "#D6A0FF"
+        },
+        "control": {
+          "accent": "#007AFF",
+          "accentFill": "#0066D6",
+          "track": "#44FFFFFF"
+        },
+        "selection": {
+          "activeBackground": "#0058D0",
+          "inactiveBackground": "#464646",
+          "dolphinPlacesBackground": "#33FFFFFF",
+          "textBackground": "#004A93",
+          "foreground": "#FFFFFF"
+        },
+        "state": {
+          "separator": "#1AFFFFFF",
+          "border": "#14FFFFFF",
+          "strongBorder": "#26FFFFFF",
+          "hover": "#0FFFFFFF",
+          "pressed": "#1AFFFFFF",
+          "dolphinPlacesContentShadow": "#4D000000",
+          "popupShadow": "#66000000"
+        }
+      },
+      "materials": {
+        "dock": {
+          "insideStroke": "#1A1A1A",
+          "separatorStroke": "#0D0D0D",
+          "additiveStroke": true,
+          "runningIndicator": "#8CFFFFFF",
+          "badgeShadow": "#40000000"
+        },
+        "menuBarTint": "#2E000000",
+        "glassTintOpacity": 0.4,
+        "unblurredPopupOpacity": 0.95,
+        "floatingControlFill": "#20FFFFFF",
+        "floatingInputTint": "#28000000"
+      },
+      "highContrast": {
+        "menuBarTint": "#171717",
+        "glassTintOpacity": 1,
+        "secondaryLabel": "#C9C9C9",
+        "tertiaryLabel": "#B4B4B4"
+      },
+      "session": {
+        "backdrop": "#181c22",
+        "foreground": "#ffffff",
+        "clockOpacity": 0.66,
+        "passwordSurface": "#55ffffff",
+        "passwordFocus": "#a0ffffff",
+        "passwordPlaceholder": "#99ffffff",
+        "passwordArrow": "#73ffffff",
+        "passwordArrowHighlight": "#bfffffff",
+        "loginHint": "#a8ffffff",
+        "lockHint": "#aaffffff",
+        "progressSurface": "#40ffffff",
+        "progressTrack": "#55ffffff",
+        "progressFill": "#d9ffffff"
+      },
+      "frame": {
+        "outerOutline": "#000000"
+      }
+    }
+  }
+}

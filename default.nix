@@ -1,0 +1,10 @@
+{ apple-fonts, plasma-manager }:
+{
+  imports = [
+    (import ./theme.nix { inherit apple-fonts plasma-manager; })
+    ./nixos/quickshell.nix
+  ];
+
+  services.desktopManager.plasma6.enable = true;
+  services.displayManager.sddm.enable = true;
+}

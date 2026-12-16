@@ -1,0 +1,121 @@
+/* Follow the system scheme in Firefox's Auto mode. Keep standalone themes
+   and accessibility color overrides under Firefox's control. */
+@media (prefers-color-scheme: @colorScheme@) and (not (forced-colors)) {
+  :root:is(
+    [theme-effective-id="firefox-compact-@colorScheme@@mozilla.org"],
+    [theme-effective-id="default-theme@mozilla.org"]
+  ) {
+    --toolbox-background-color: @toolbarBackground@;
+    --toolbox-background-color-inactive: @secondaryBackground@;
+    --toolbox-background-gradient: none;
+    --toolbox-text-color: @label@;
+    --toolbox-text-color-inactive: @secondaryLabel@;
+    --toolbar-background-color: var(--toolbox-background-color);
+    --toolbar-text-color: @label@;
+    --tabs-navbar-separator-color: transparent;
+    --chrome-content-separator-color: @separator@;
+    --toolbarbutton-icon-fill: currentColor;
+    --toolbarbutton-background-color-hover: @hover@;
+    --toolbarbutton-background-color-active: @pressed@;
+    --toolbar-field-background-color: @controlBackground@;
+    --toolbar-field-background-color-focus: @focusedFieldBackground@;
+    --toolbar-field-border-color: @border@;
+    --toolbar-field-border-color-focus: @controlAccent@;
+    --toolbar-field-text-color: @documentText@;
+    --toolbar-field-text-color-focus: @documentText@;
+    --tab-background-color-selected: @activeSelectionBackground@;
+    --tab-text-color-selected: @selectedText@;
+    /* Nova paints the gradient in a background layer, Proton uses an outline. */
+    --tab-border-color-accent: none;
+    --tab-border-color-selected: transparent;
+    --tab-box-shadow-selected: none;
+    --sidebar-background-color: @sidebarBackground@;
+    --sidebar-text-color: @label@;
+    --sidebar-border-color: @separator@;
+    --panel-background-color: @popoverBackground@;
+    --panel-text-color: @label@;
+    --popup-background-color: @popoverBackground@;
+    --popup-border-color: @strongBorder@;
+    --urlbarview-background-color-hover: @hover@;
+    --urlbarview-background-color-selected: @activeSelectionBackground@;
+    --urlbarview-text-color-selected: @selectedText@;
+    --urlbarview-text-color-secondary: @secondaryLabel@;
+    --urlbarview-separator-color: @separator@;
+    --color-accent-primary: @accentFill@;
+    --color-accent-primary-selected: @accentFill@;
+    --color-accent-primary-hover: @accentFillHover@;
+    --color-accent-primary-active: @accentFillPressed@;
+    --button-text-color-primary: @selectedText@;
+    --focus-outline-color: @controlAccent@;
+    --link-color: @link@;
+    --link-color-visited: @visitedLink@;
+    --sequoia-tab-strip-background: @contentBackground@;
+    --sequoia-tab-hover: @hover@;
+    --sequoia-tab-divider: @separator@;
+
+    &:-moz-window-inactive {
+      --toolbar-background-color: var(--toolbox-background-color-inactive);
+    }
+
+    & #tabbrowser-tabs[orient="horizontal"] {
+      --tab-text-color-selected: var(--toolbar-text-color);
+    }
+
+@urlbar@
+@panels@
+@icons@
+  }
+
+  :root:is(
+    [theme-effective-id="firefox-compact-@colorScheme@@mozilla.org"],
+    [theme-effective-id="default-theme@mozilla.org"],
+    [theme-effective-id="firefox-privatewindow@mozilla.org"]
+  ) {
+@layout@
+
+    @media (-moz-platform: linux) {
+      /* Firefox and GTK still control placement, visibility and window actions. */
+      &[customtitlebar]:not([inFullscreen], [sizemode="fullscreen"]) .titlebar-buttonbox {
+        --titlebar-button-size: @titlebarButtonSize@px;
+        --titlebar-button-spacing: calc(@titlebarButtonSpacing@px / 2);
+        --titlebar-button-end-spacing: @titlebarPadding@px;
+
+@buttonMappings@
+
+        & :is(.titlebar-min, .titlebar-max, .titlebar-restore, .titlebar-close) {
+          --sequoia-button-image: var(--sequoia-button-active);
+
+          &:-moz-window-inactive {
+            --sequoia-button-image: var(--sequoia-button-inactive);
+          }
+
+          &[disabled] {
+            --sequoia-button-image: var(--sequoia-button-deactivated);
+
+            &:-moz-window-inactive {
+              --sequoia-button-image: var(--sequoia-button-deactivated-inactive);
+            }
+          }
+
+          &:is(:hover, :focus-visible):not([disabled], :active) {
+            --sequoia-button-image: var(--sequoia-button-hover);
+
+            &:-moz-window-inactive {
+              --sequoia-button-image: var(--sequoia-button-hover-inactive);
+            }
+          }
+
+          &:active:not([disabled]) {
+            --sequoia-button-image: var(--sequoia-button-pressed);
+          }
+
+          > .toolbarbutton-icon {
+            background-color: transparent;
+            background-image: var(--sequoia-button-image);
+            background-size: @titlebarButtonDiameter@px;
+          }
+        }
+      }
+    }
+  }
+}

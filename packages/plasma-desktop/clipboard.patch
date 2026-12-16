@@ -1,0 +1,24 @@
+diff --git a/containments/desktop/package/contents/ui/main.qml b/containments/desktop/package/contents/ui/main.qml
+--- a/containments/desktop/package/contents/ui/main.qml
++++ b/containments/desktop/package/contents/ui/main.qml
+@@ -17,12 +17,20 @@
+
+ import org.kde.private.desktopcontainment.folder as Folder
+
++import org.kde.plasma.private.clipboard as Clipboard
+ import org.kde.plasma.private.containmentlayoutmanager as ContainmentLayoutManager
+
+ import "code/FolderTools.js" as FolderTools
+
+ ContainmentItem {
+     id: root
++
++    // Keep Plasma's clipboard history and shortcut active without the tray.
++    Instantiator {
++        active: root.isContainment
++        model: 1
++        delegate: Clipboard.KlipperInterface {}
++    }
+
+     switchWidth: { switchSize(); }
+     switchHeight: { switchSize(); }

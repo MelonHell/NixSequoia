@@ -1,0 +1,62 @@
+    /* ChromeFox's compact panel edge with more space inside each menu row.
+       The menu's own scrollbox still controls long lists and submenus. */
+    & menupopup:not(menulist > menupopup) {
+      --panel-background-color: @menuBackground@;
+      --panel-text-color: @label@;
+      --panel-border-color: var(--popup-border-color);
+      --panel-padding-block: 4px;
+      --menuitem-border-radius: 5px;
+      --menuitem-padding-block: 5px;
+      --menuitem-padding-inline: 10px;
+      --menuitem-margin: 0 2px;
+
+      > :is(menu, menuitem)[_moz-menuactive]:not([disabled]),
+      > #context-navigation > menuitem[_moz-menuactive]:not([disabled]) {
+        color: @selectedText@;
+        background-color: @activeSelectionBackground@;
+
+        &:active {
+          background-color: @pressedSelectionBackground@;
+        }
+      }
+    }
+
+    & :is(menupopup:not(menulist > menupopup), #appMenu-popup, #identity-popup,
+          #notification-popup, #permission-popup, #protections-popup) {
+      --panel-border-radius: 8px;
+
+      @media (-moz-gtk-csd-transparency-available) {
+        --panel-box-shadow-margin: 12px;
+        --panel-box-shadow: 0 5px 12px @popupShadow@;
+      }
+    }
+
+    & #appMenu-popup {
+      --panel-menuitem-border-radius: 5px;
+      --panel-menuitem-margin-inline: 6px;
+    }
+
+    /* Give the field and its navigation buttons one neutral surface. The
+       input still owns the focus outline and the not-found color. */
+    & findbar {
+      color: @label@;
+
+      & [anonid="findbar-textbox-wrapper"] {
+        background-color: @controlBackground@;
+        border-radius: 999px;
+      }
+
+      & .findbar-textbox {
+        border-radius: 999px;
+        padding-inline-start: 12px;
+
+        &:not([status="notfound"], [flash="true"]) {
+          background-color: transparent;
+          border-color: transparent;
+        }
+      }
+
+      & :is(.findbar-find-previous, .findbar-find-next) {
+        border-radius: 999px;
+      }
+    }

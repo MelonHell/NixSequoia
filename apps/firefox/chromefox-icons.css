@@ -1,0 +1,34 @@
+    @media (prefers-contrast: no-preference) {
+      & #back-button {
+        list-style-image: url("chromefox-icons/back.svg");
+      }
+
+      & #forward-button {
+        list-style-image: url("chromefox-icons/forward.svg");
+      }
+
+      & #reload-button {
+        list-style-image: url("chromefox-icons/refresh-1x.svg");
+      }
+
+      & #stop-button {
+        list-style-image: url("chromefox-icons/stop-1x.svg");
+      }
+
+      /* Keep Firefox's status-specific menu glyphs and badges. */
+      & #PanelUI-menu-button:not([badge-status]) {
+        list-style-image: url("chromefox-icons/menu.svg");
+      }
+
+      & :is(#tabs-newtab-button, #vertical-tabs-newtab-button, #new-tab-button) {
+        list-style-image: url("chromefox-icons/new-tab.svg");
+      }
+
+      & :is(#downloads-button, #downloads-indicator-anchor) {
+        list-style-image: url("chromefox-icons/downloads.svg");
+      }
+
+      & #unified-extensions-button {
+        list-style-image: url("chromefox-icons/extension.svg");
+      }
+    }

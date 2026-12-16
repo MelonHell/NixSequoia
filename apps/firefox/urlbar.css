@@ -1,0 +1,101 @@
+    /* Keep the address field rounded at each toolbar density. Firefox lays
+       out the field, its page actions and the expanded results. */
+    &:not([cropped-mini-window]) #urlbar:not([in-page]) {
+      --urlbar-border-radius: calc(var(--urlbar-height) / 2);
+      --urlbar-background-color: @controlBackground@;
+      --urlbar-background-color-focus: @focusedFieldBackground@;
+      --urlbar-background-border-radius: var(--urlbar-border-radius);
+      --urlbar-background-border: none;
+      --urlbar-background-border-focused: none;
+      --urlbar-background-outline-focused: none;
+      --urlbar-input-container-outline-open: none;
+      --urlbar-input-container-outline-open-focused: none;
+      --urlbar-background-border-open: none;
+      --chrome-box-shadow: @popupShadow@;
+
+      /* Standard suggestions have a roomier label and favicon gutter.
+         Firefox still chooses the narrow, rich and special result layouts. */
+      & .urlbarView-row:not([type="tip"], [type="dynamic"]) {
+        border-radius: 8px;
+
+        @media (min-width: 680px) {
+          --urlbarview-row-padding-inline: 12px;
+        }
+      }
+
+      @media not -moz-pref("browser.nova.enabled") {
+        :root:not([uidensity="compact"], [uidensity="touch"]) & {
+          --urlbarview-row-padding-block: 8px;
+        }
+      }
+
+      @media -moz-pref("browser.nova.enabled") {
+        :root:not([uidensity="compact"], [uidensity="touch"]) & .urlbarView-row:not([type="tip"], [type="dynamic"]) {
+          --urlbarview-row-extra-padding-block: 2px;
+        }
+      }
+
+      /* Give ordinary history results their own URL line in roomy windows.
+         Use the same row structure as Firefox's built-in wrapped layout. */
+      @media (min-width: 800px) and (min-height: 600px) {
+        & .urlbarView-row[has-url]:is([type="history"], [type="adaptive-history"]):not([sponsored], [restyled-search], [has-explanation], [rich-suggestion]):has(.urlbarView-title:not([is-url], :empty)):has(.urlbarView-url:not(:empty)) {
+          & .urlbarView-title-separator {
+            display: none;
+          }
+
+          @media -moz-pref("browser.nova.enabled") {
+            & .urlbarView-row-body-top {
+              display: grid;
+              grid-template-columns: minmax(0, 1fr);
+            }
+
+            & .urlbarView-row-body-top-no-wrap {
+              max-width: 100%;
+              justify-self: start;
+            }
+          }
+
+          @media not -moz-pref("browser.nova.enabled") {
+            & > .urlbarView-row-inner {
+              flex-wrap: wrap;
+
+              > .urlbarView-no-wrap {
+                max-width: 100%;
+                flex-basis: 100%;
+              }
+
+              > .urlbarView-url {
+                margin-block-start: 2px;
+
+                &:dir(ltr) {
+                  margin-left: var(--urlbarview-second-line-indent);
+                }
+
+                &:dir(rtl) {
+                  margin-right: var(--urlbarview-second-line-indent);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      & .urlbar-input {
+        caret-color: @controlAccent@;
+
+        &::selection {
+          background-color: @textSelectionBackground@;
+          color: @selectedText@;
+        }
+      }
+
+      &[popover-open] {
+        --urlbar-background-color-focus: @popoverBackground@;
+        --urlbar-background-border-radius: 12px;
+        --urlbar-background-border-top-radius-open: var(--urlbar-background-border-radius);
+
+        &[focused] > .urlbar-input-container {
+          background-color: @focusedFieldBackground@;
+        }
+      }
+    }

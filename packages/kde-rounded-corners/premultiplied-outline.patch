@@ -1,0 +1,78 @@
+--- a/src/shaders/shapecorners.glsl
++++ b/src/shaders/shapecorners.glsl
+@@ -1,5 +1,11 @@
+ #include "shapecorners_shadows.glsl"
+
++// The window texture and outline uniforms are already premultiplied.
++vec4 sourceOver(vec4 foreground, vec4 background)
++{
++    return foreground + background * (1.0 - foreground.a);
++}
++
+ bool is_within(float point, float a, float b) { return (point >= min(a, b) && point <= max(a, b)); }
+ bool is_within(vec2 point, vec2 corner_a, vec2 corner_b)
+ {
+@@ -75,7 +81,7 @@
+              is_within(coord0, secondOutlineStart, start));
+
+     if (hasOuterOutline()) {
+-        vec4 outerOutlineOverlay = mix(coord_shadowColor, outerOutlineColor, outerOutlineColor.a);
++        vec4 outerOutlineOverlay = sourceOver(outerOutlineColor, coord_shadowColor);
+         if (distance_from_center > radius + outerOutlineThickness - 0.5) {
+             // antialiasing for the outer outline to shadow
+             float antialiasing = clamp(distance_from_center - radius - outerOutlineThickness + 0.5, 0.0, 1.0);
+@@ -85,11 +91,11 @@
+             float antialiasing = clamp(distance_from_center - radius + 0.5, 0.0, 1.0);
+             if (hasPrimaryOutline()) {
+                 // if the primary outline is present
+-                vec4 outlineOverlay = vec4(mix(tex.rgb, outlineColor.rgb, outlineColor.a), 1.0);
++                vec4 outlineOverlay = sourceOver(outlineColor, tex);
+                 return mix(outlineOverlay, outerOutlineOverlay, antialiasing);
+             } else if (hasSecondOutline()) {
+                 // if the second outline is present
+-                vec4 secondOutlineOverlay = vec4(mix(tex.rgb, secondOutlineColor.rgb, secondOutlineColor.a), 1.0);
++                vec4 secondOutlineOverlay = sourceOver(secondOutlineColor, tex);
+                 return mix(secondOutlineOverlay, outerOutlineOverlay, antialiasing);
+             } else {
+                 // if the no other outline is not present
+@@ -102,11 +108,11 @@
+             float antialiasing = clamp(distance_from_center - radius + 0.5, 0.0, 1.0);
+             if (hasPrimaryOutline()) {
+                 // if the primary outline is present
+-                vec4 outlineOverlay = vec4(mix(tex.rgb, outlineColor.rgb, outlineColor.a), 1.0);
++                vec4 outlineOverlay = sourceOver(outlineColor, tex);
+                 return mix(outlineOverlay, coord_shadowColor, antialiasing);
+             } else if (hasSecondOutline()) {
+                 // if the second outline is present
+-                vec4 secondOutlineOverlay = vec4(mix(tex.rgb, secondOutlineColor.rgb, secondOutlineColor.a), 1.0);
++                vec4 secondOutlineOverlay = sourceOver(secondOutlineColor, tex);
+                 return mix(secondOutlineOverlay, coord_shadowColor, antialiasing);
+             } else {
+                 // if the no other outline is not present
+@@ -116,7 +122,7 @@
+     }
+
+     if (hasPrimaryOutline()) {
+-        vec4 outlineOverlay = vec4(mix(tex.rgb, outlineColor.rgb, outlineColor.a), 1.0);
++        vec4 outlineOverlay = sourceOver(outlineColor, tex);
+
+         if (outlineThickness >= radius && is_within(coord0, outlineStart, start)) {
+             // when the outline is bigger than the roundness radius
+@@ -127,7 +133,7 @@
+             // from the window to the outline
+             float antialiasing = clamp(distance_from_center - radius + outlineThickness + 0.5, 0.0, 1.0);
+             if (hasSecondOutline()) {
+-                vec4 secondOutlineOverlay = vec4(mix(tex.rgb, secondOutlineColor.rgb, secondOutlineColor.a), 1.0);
++                vec4 secondOutlineOverlay = sourceOver(secondOutlineColor, tex);
+                 return mix(secondOutlineOverlay, outlineOverlay, antialiasing);
+             } else {
+                 return mix(tex, outlineOverlay, antialiasing);
+@@ -136,7 +142,7 @@
+     }
+
+     if (hasSecondOutline()) {
+-        vec4 secondOutlineOverlay = vec4(mix(tex.rgb, secondOutlineColor.rgb, secondOutlineColor.a), 1.0);
++        vec4 secondOutlineOverlay = sourceOver(secondOutlineColor, tex);
+
+         if (outlineThickness + secondOutlineThickness >= radius && is_within(coord0, secondOutlineStart, start)) {
+             // when the outline is bigger than the roundness radius

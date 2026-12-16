@@ -1,0 +1,89 @@
+@define-color theme_bg_color @seq_surface_window;
+@define-color theme_fg_color @seq_text_label;
+@define-color theme_base_color @seq_surface_content;
+@define-color theme_text_color @seq_text_document;
+@define-color theme_selected_bg_color @seq_selection_activeBackground;
+@define-color theme_selected_fg_color @seq_selection_foreground;
+@define-color theme_unfocused_bg_color @seq_surface_window;
+@define-color theme_unfocused_fg_color @seq_text_secondaryLabel;
+@define-color theme_unfocused_base_color @seq_surface_content;
+@define-color theme_unfocused_text_color @seq_text_label;
+@define-color theme_unfocused_selected_bg_color @seq_selection_inactiveBackground;
+@define-color theme_unfocused_selected_fg_color @seq_text_label;
+@define-color insensitive_bg_color @seq_surface_toolbar;
+@define-color insensitive_fg_color @seq_text_tertiaryLabel;
+@define-color insensitive_base_color @seq_surface_content;
+@define-color borders @seq_state_separator;
+@define-color unfocused_borders @seq_state_border;
+@define-color warning_color @seq_system_orange;
+@define-color error_color @seq_system_red;
+@define-color success_color @seq_system_green;
+
+menu {
+  background: @seq_surface_menu;
+  border: 1px solid @seq_state_separator;
+  border-radius: @menuRadius@px;
+  color: @seq_text_label;
+  padding: 4px;
+}
+
+menu menuitem {
+  min-height: 22px;
+  border-radius: @controlRadius@px;
+}
+
+menu menuitem:hover {
+  background: @seq_control_accentFill;
+  color: @seq_selection_foreground;
+}
+
+popover.background {
+  background: @seq_surface_popover;
+  border: 1px solid @seq_state_separator;
+  border-radius: @menuRadius@px;
+  box-shadow: 0 3px 10px @seq_state_popupShadow;
+  color: @seq_text_label;
+}
+
+popover.menu.background {
+  background: @seq_surface_menu;
+}
+
+check, radio {
+  background: @seq_surface_control;
+  border: 1px solid @seq_state_border;
+  box-shadow: none;
+  color: @seq_text_label;
+}
+
+check {
+  border-radius: @controlRadius@px;
+}
+
+radio {
+  border-radius: 50%;
+}
+
+headerbar button.titlebutton:not(.appmenu), .titlebar button.titlebutton:not(.appmenu) {
+  margin: 0 @gtk3TitlebarButtonMargin@px;
+}
+
+check:checked, check:indeterminate, radio:checked {
+  background-color: @seq_control_accentFill;
+  color: @seq_selection_foreground;
+}
+
+check:disabled, radio:disabled {
+  background-color: @seq_surface_toolbar;
+  color: @seq_text_tertiaryLabel;
+}
+
+treeview.view:selected {
+  background-color: @seq_selection_activeBackground;
+  color: @seq_selection_foreground;
+}
+
+treeview.view:selected:backdrop {
+  background-color: @seq_selection_inactiveBackground;
+  color: @seq_text_label;
+}
