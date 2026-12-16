@@ -4,7 +4,6 @@ import qs.design
 import qs.i18n
 import qs.services
 import org.kde.taskmanager as TaskManager
-import qs.services
 import qs.settings
 
 DockPopup {
@@ -14,7 +13,7 @@ DockPopup {
     grabFocus: false
     readonly property int cardWidth: 176
     implicitWidth: Math.max(1, Math.min((ownerScreen?.width ?? 0) - 12, Math.min(4, taskTile.windows || 1) * cardWidth + 16))
-    implicitHeight: 139
+    implicitHeight: 144
     property var rows: []
     function windowRows() {
         return TaskService.windowsAt(taskTile.index)
@@ -67,6 +66,11 @@ DockPopup {
         running: picker.visible && !picker.grabFocus && !picker.taskTile.hovered && !previewHover.hovered
         onTriggered: picker.close()
     }
+    Item {
+        anchors.fill: parent
+        z: 1
+        HoverHandler { id: previewHover; blocking: false }
+    }
     ShellListView {
         id: preview
         anchors.fill: parent
@@ -76,7 +80,6 @@ DockPopup {
         model: picker.rows
         keyNavigationEnabled: picker.grabFocus
         onCurrentItemChanged: if (picker.grabFocus) currentItem?.focusCard()
-        HoverHandler { id: previewHover }
         delegate: Item {
             id: card
             required property var modelData

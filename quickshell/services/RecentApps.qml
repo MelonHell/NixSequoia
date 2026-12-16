@@ -19,13 +19,14 @@ Singleton {
         const active = tasks.activeTask
         if (active.valid) {
             const id = desktopId(active)
-            if (id && DesktopEntries.byId(id)) ShellPreferences.remember(id)
+            const entry = id ? DesktopEntries.byId(id) : null
+            if (entry && !entry.noDisplay) ShellPreferences.remember(id)
         }
         const present = new Set()
         for (let i = 0; i < tasks.count; i++)
             present.add(desktopId(tasks.makeModelIndex(i)))
         entries.values = ShellPreferences.history.filter(id => !present.has(id))
-            .map(id => DesktopEntries.byId(id)).filter(Boolean).slice(0, 3)
+            .map(id => DesktopEntries.byId(id)).filter(entry => entry && !entry.noDisplay).slice(0, 3)
     }
 
     Component.onCompleted: Qt.callLater(refresh)

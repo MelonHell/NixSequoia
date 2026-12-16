@@ -12,9 +12,14 @@ DockTile {
                        : (folder.removable ? "folder" : "folder-download")
     menu: actions
     onActivated: (button, modifiers) => {
-        if (button === Qt.MiddleButton) folder.openFolder()
-        else if (stack.visible) stack.close()
-        else stack.open()
+        if (button === Qt.MiddleButton) {
+            PopupFocus.forget()
+            folder.openFolder()
+        } else if (stack.visible) {
+            stack.close()
+        } else {
+            stack.open()
+        }
     }
     acceptsFileDrops: true
     onFilesDropped: urls => folder.receive(urls)
@@ -24,7 +29,10 @@ DockTile {
         dock: tile.dock
         ShellMenuItem {
             text: I18n.strings.openInDolphin
-            onTriggered: tile.folder.openFolder()
+            onTriggered: {
+                PopupFocus.forget()
+                tile.folder.openFolder()
+            }
         }
         ShellMenuItem {
             visible: tile.folder.trash

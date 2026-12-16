@@ -30,7 +30,11 @@ DockPopup {
             }
             CapsuleButton {
                 id: openFolder; text: I18n.strings.openInDolphin
-                onClicked: { stack.folder.openFolder(); stack.close() }
+                onClicked: {
+                    PopupFocus.forget()
+                    stack.folder.openFolder()
+                    stack.close()
+                }
             }
         }
         ShellGridView {
@@ -59,6 +63,7 @@ DockPopup {
                 cornerRadius: Theme.radius.field
                 toolTip: stack.folder.trash ? I18n.strings.restoreFile.arg(model.display) : model.display
                 onClicked: {
+                    PopupFocus.forget()
                     stack.folder.activateFile(index, model.url)
                     stack.close()
                 }

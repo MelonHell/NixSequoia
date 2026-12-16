@@ -5,7 +5,15 @@ Folder.FolderModel {
     required property string folderUrl
     required property bool removable
     readonly property bool trash: folderUrl === "trash:/"
-    readonly property string name: decodeURIComponent(folderUrl.split("/").filter(Boolean).pop() || "/")
+    readonly property string name: {
+        const cleaned = folderUrl.replace(/^file:\/\//, "").replace(/\/+$/, "")
+        const segment = cleaned.split("/").filter(Boolean).pop() || "/"
+        try {
+            return decodeURIComponent(segment)
+        } catch (_) {
+            return segment
+        }
+    }
     property int fileCount: 0
     url: folderUrl
     previews: true

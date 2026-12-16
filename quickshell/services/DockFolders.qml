@@ -13,7 +13,12 @@ Singleton {
 
     Variants {
         id: folders
-        model: [service.downloads, ...ShellPreferences.folders, "trash:/"]
+        model: [
+            service.downloads,
+            ...ShellPreferences.folders.filter((url, idx, arr) =>
+                url && url !== service.downloads && url !== "trash:/" && arr.indexOf(url) === idx),
+            "trash:/"
+        ]
         FolderContents {
             required property string modelData
             folderUrl: modelData

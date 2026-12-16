@@ -32,11 +32,26 @@ Singleton {
     function setShowRecent(value: bool) { config.showRecent = value }
     function setWindowPreviews(value: bool) { config.windowPreviews = value }
     function setMinimizedThumbnails(value: bool) { config.minimizedThumbnails = value }
-    function setHideMode(value: int) { config.hideMode = Migration.hideModes[value] }
-    function setStackView(value: int) { config.stackView = Migration.stackViews[value] }
-    function setLaunchers(value: var) { remembered.launchers = value }
-    function setFolders(value: var) { remembered.folders = value }
-    function setSeparators(value: var) { remembered.separators = value }
+    function setHideMode(value: int) {
+        if (value >= 0 && value < Migration.hideModes.length)
+            config.hideMode = Migration.hideModes[value]
+    }
+    function setStackView(value: int) {
+        if (value >= 0 && value < Migration.stackViews.length)
+            config.stackView = Migration.stackViews[value]
+    }
+    function setLaunchers(value: var) {
+        remembered.launchers = value
+        Qt.callLater(stateFile.flush)
+    }
+    function setFolders(value: var) {
+        remembered.folders = value
+        Qt.callLater(stateFile.flush)
+    }
+    function setSeparators(value: var) {
+        remembered.separators = value
+        Qt.callLater(stateFile.flush)
+    }
 
     function remember(id: string) {
         if (id && history[0] !== id)
@@ -116,6 +131,7 @@ Singleton {
     SettingsFile {
         id: stateFile
         path: preferences.stateHome + "/sequoia-shell/dock.json"
+        delay: 500
         JsonAdapter {
             id: remembered
             property list<string> launchers: ["applications:org.kde.dolphin.desktop", "applications:org.kde.konsole.desktop"]

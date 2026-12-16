@@ -18,7 +18,10 @@ DockTile {
             capture: ShellPreferences.minimizedThumbnails && mini.dock.tileInView(mini)
         }
     }
-    onActivated: minimized.requestActivate(minimized.makeModelIndex(index))
+    onActivated: {
+        PopupFocus.forget()
+        minimized.requestActivate(minimized.makeModelIndex(index))
+    }
     menu: miniMenu
     DockMenu {
         id: miniMenu

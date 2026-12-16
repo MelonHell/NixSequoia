@@ -26,7 +26,9 @@ DockTile {
     urgent: !!model.IsDemandingAttention
     launching: !!model.IsStartup
     separatorAfter: pinned && ShellPreferences.separators.includes(String(launcher))
-    readonly property var indicator: DockIndicators.states[desktopId] ?? ({})
+    readonly property var indicator: DockIndicators.states[desktopId]
+        ?? DockIndicators.states[String(model.AppId || "")]
+        ?? DockIndicators.states[desktopId.toLowerCase()] ?? ({})
     badge: indicator["count-visible"] ? Number(indicator.count || 0) : 0
     progress: indicator["progress-visible"] ? Number(indicator.progress || 0) : -1
     reorderable: true
@@ -48,16 +50,23 @@ DockTile {
             return
         }
         const active = tasks.activeTask
-        const next = active.valid && active.parent.valid && active.parent.row === index
-            ? (active.row + direction + windows) % windows : 0
+        let currentChild = active.valid && active.parent.valid && active.parent.row === index ? active.row : -1
+        if (currentChild < 0 && TaskService.lastActiveWindowId) {
+            currentChild = TaskService.windowsAt(index).findIndex(win => win.uuid === TaskService.lastActiveWindowId)
+        }
+        const next = currentChild >= 0 ? (currentChild + direction + windows) % windows : 0
         tasks.requestActivate(task(next))
     }
     function publish() {
-        if (!running || !dock.screen || !visible) return
+        if (!running || !dock.screen || !visible || dock.hidden) return
         const point = mapToItem(dock.contentItem, 0, 0)
-        const rect = Qt.rect(point.x, point.y, width, height)
-        for (let i = 0; i < windows; i++)
-            tasks.requestPublishDelegateGeometry(group ? task(i) : task(), rect, tile)
+        const rect = Qt.rect(point.x, point.y, interactiveWidth, height)
+        for (let i = 0; i < windows; i++) {
+            const idx = group ? task(i) : task()
+            const winScreen = ScreenService.screenForWindow(idx)
+            if (!winScreen || winScreen === dock.screen)
+                tasks.requestPublishDelegateGeometry(idx, rect, tile)
+        }
     }
     Timer { id: geometryTimer; interval: Theme.delay.publish; onTriggered: tile.publish() }
     Connections {
@@ -88,6 +97,14 @@ DockTile {
     function showWindows() {
         const picker = ensurePreview()
         if (!picker) return
+        if (picker.visible && !picker.grabFocus) {
+            picker.close()
+            Qt.callLater(() => {
+                picker.grabFocus = true
+                picker.open()
+            })
+            return
+        }
         picker.grabFocus = true
         picker.open()
     }

@@ -2,6 +2,7 @@ import QtQuick
 import qs.design
 import Quickshell
 import Quickshell.Wayland
+import Sequoia.Material
 
 PopupWindow {
     id: popup
@@ -27,6 +28,11 @@ PopupWindow {
         radius: Theme.metrics.popupRadius
         tint: Theme.palette.surface.menu
         blur: PopupSurface.Window
+        PopupOpener {
+            opener: popup.owner
+            active: popup.visible && popup.grabFocus && !!popup.owner
+            onPressed: popup.close()
+        }
     }
     Shortcut { sequence: "Escape"; enabled: popup.visible && popup.grabFocus; onActivated: popup.close() }
 }

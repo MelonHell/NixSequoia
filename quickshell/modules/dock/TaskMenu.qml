@@ -66,7 +66,10 @@ DockMenu {
     ShellMenuItem {
         text: I18n.strings.newWindow
         visible: menu.canLaunch
-        onTriggered: menu.taskTile.tasks.requestNewInstance(menu.taskTile.task())
+        onTriggered: {
+            PopupFocus.forget()
+            menu.taskTile.tasks.requestNewInstance(menu.taskTile.task())
+        }
     }
     DynamicMenu {
         host: menu
@@ -75,7 +78,10 @@ DockMenu {
         ShellMenuItem {
             required property var modelData
             text: modelData.name
-            onTriggered: ApplicationLauncher.launch(menu.taskTile.desktopId, modelData.id)
+            onTriggered: {
+                PopupFocus.forget()
+                ApplicationLauncher.launch(menu.taskTile.desktopId, modelData.id)
+            }
         }
     }
     ShellMenuSeparator {
@@ -93,8 +99,16 @@ DockMenu {
             text: menu.taskTile.pinned ? I18n.strings.unpin : I18n.strings.pin
             enabled: !!String(menu.taskTile.launcher || "")
             onTriggered: {
-                if (menu.taskTile.pinned) menu.taskTile.tasks.requestRemoveLauncher(menu.taskTile.launcher)
-                else menu.taskTile.tasks.requestAddLauncher(menu.taskTile.launcher)
+                if (menu.taskTile.pinned) {
+                    const url = String(menu.taskTile.launcher)
+                    menu.taskTile.tasks.requestRemoveLauncher(menu.taskTile.launcher)
+                    if (ShellPreferences.separators.includes(url))
+                        ShellPreferences.setSeparators(ShellPreferences.separators.filter(value => value !== url))
+                } else if (menu.taskTile.desktopId && menu.taskTile.desktop) {
+                    TaskService.pin(menu.taskTile.desktopId)
+                } else {
+                    menu.taskTile.tasks.requestAddLauncher(menu.taskTile.launcher)
+                }
             }
         }
         ShellMenuItem {

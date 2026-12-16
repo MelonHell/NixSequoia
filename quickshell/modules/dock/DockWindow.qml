@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Dialogs as Dialogs
 import Quickshell
 import Quickshell.Wayland
+import Sequoia.Material
 import qs.design
 import qs.services
 import qs.i18n
@@ -42,6 +43,8 @@ ShellWindow {
     readonly property real restingPlateWidth: Math.max(0, Math.min(metrics.screenWidth - 8, restingLayout.width + platePadding))
     readonly property real shelfDepth: metrics.shelfHeight + metrics.edgeMargin
     readonly property real rowLeft: viewport.x - viewport.contentX
+    readonly property bool overflowing: viewport.contentWidth > viewport.width
+    readonly property bool pointerHovered: hover.hovered || pointerPresence.hovered
     function tileInView(tile: Item): bool {
         return !hidden && visible && tile.visible
             && tile.x + tile.width > viewport.contentX && tile.x < viewport.contentX + viewport.width
@@ -50,13 +53,15 @@ ShellWindow {
         ? layoutItems.find(item => item instanceof DockTile && item.tooltipAvailable) ?? null : null
     property real pointerX: 0
     // Popups anchor to a tile once, so the icons must not shrink while one is open.
-    property real magnificationStrength: (hover.hovered || openPopups > 0) && ShellPreferences.magnify && !hidden ? 1 : 0
+    property real magnificationStrength: (pointerHovered || openPopups > 0) && ShellPreferences.magnify && !hidden ? 1 : 0
     Behavior on magnificationStrength { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
 
     function scaleFor(tile: Item): real {
         const center = restingLayout.centers.get(tile)
         if (center === undefined || magnificationStrength === 0) return 1
-        const distance = Math.min(1, Math.abs(pointerX - restingLeft - center) / (metrics.magnificationRadius * metrics.pitch))
+        // Clamp pointerX to the resting span so outer halves of expanded edge icons never shrink under the pointer.
+        const clampedX = Math.max(restingLeft, Math.min(restingLeft + restingLayout.width, pointerX))
+        const distance = Math.min(1, Math.abs(clampedX - restingLeft - center) / (metrics.magnificationRadius * metrics.pitch))
         return 1 + metrics.magnification * (1 + Math.cos(Math.PI * distance)) / 2 * magnificationStrength
     }
 
@@ -68,22 +73,20 @@ ShellWindow {
     readonly property bool keyboardHere: contentItem.Window.active
 
     function rememberPointerFocus(): void {
-        const snapshot = PopupFocus.remember(screen)
+        const snapshot = PopupFocus.remember(null)
         if (snapshot) hoveredFocus = snapshot
     }
 
     function trackPopupFocus(): void {
-        if (!keyboardHere || !screen || !workspacePopups.size) return
-        PopupFocus.open(panel, screen, true, hoveredFocus ?? keyboardSnapshot)
-        const previous = PopupFocus.previousWindowId
-        const index = previous ? TaskService.windowIndex(previous) : null
-        const output = ScreenService.screenForWindow(index) ?? ScreenService.activeScreen
-        if (!output || output === screen) PopupFocus.capture(panel)
+        if (!keyboardHere || !screen) return
+        PopupFocus.open(panel, screen, false, hoveredFocus ?? keyboardSnapshot)
+        PopupFocus.capture(panel)
     }
     onKeyboardHereChanged: {
         if (keyboardHere) {
-            keyboardSnapshot = PopupFocus.remember(screen) ?? hoveredFocus
+            keyboardSnapshot = PopupFocus.remember(null) ?? hoveredFocus
             trackPopupFocus()
+            if (!openPopups) releaseFocus.restart()
         } else {
             keyboardSnapshot = null
             if (!openPopups && !releaseFocus.running) PopupFocus.close(panel)
@@ -94,6 +97,7 @@ ShellWindow {
             releaseFocus.stop()
             trackPopupFocus()
         } else {
+            if (hover.hovered) pointerX = hover.point.position.x
             releaseFocus.restart()
         }
     }
@@ -119,6 +123,15 @@ ShellWindow {
         PopupFocus.close(panel)
     }
 
+    function closePreviews(exceptTile): void {
+        for (const item of layoutItems) {
+            if (item instanceof DockTile && item !== exceptTile) {
+                item.cancelPreviewDelay()
+                if (item.preview?.visible) item.preview.close()
+            }
+        }
+    }
+
     Connections {
         target: WindowCommands
         function onCurrentDesktopChanged() { panel.closeWorkspacePopups() }
@@ -126,8 +139,8 @@ ShellWindow {
     }
     Connections {
         target: PopupFocus
-        function onActiveWindowIdChanged() { if (hover.hovered) panel.rememberPointerFocus() }
-        function onActiveToplevelChanged() { if (hover.hovered) panel.rememberPointerFocus() }
+        function onActiveWindowIdChanged() { if (panel.pointerHovered) panel.rememberPointerFocus() }
+        function onActiveToplevelChanged() { if (panel.pointerHovered) panel.rememberPointerFocus() }
     }
 
     readonly property bool hidden: autoHide.hidden
@@ -140,37 +153,51 @@ ShellWindow {
     function configure() { settings.popup(plate, (plate.width - settings.implicitWidth) / 2, -settings.implicitHeight - 4) }
     function chooseFolder() { foldersDialog.open() }
     function moveTask(from, sceneX) {
+        if (taskItems.count <= 0) return
+        let targetIndex = -1
         for (let i = 0; i < taskItems.count; i++) {
             const target = taskItems.itemAt(i)
             if (!target) continue
             const left = target.mapToGlobal(0, 0).x
+            if (i === 0 && sceneX < left) {
+                targetIndex = 0
+                break
+            }
             if (sceneX >= left && sceneX < left + target.width) {
-                if (from !== i && TaskService.tasks.move(from, i)) TaskService.tasks.syncLaunchers()
-                return
+                targetIndex = i
+                break
+            }
+            if (i === taskItems.count - 1 && sceneX >= left + target.width) {
+                targetIndex = taskItems.count - 1
             }
         }
+        if (targetIndex >= 0 && from !== targetIndex && TaskService.tasks.move(from, targetIndex))
+            TaskService.tasks.syncLaunchers()
     }
 
     anchors { left: true; right: true; bottom: true }
     // Reserve space for the label above the largest zoomed and bouncing icon.
-    implicitHeight: Math.max(Math.ceil(metrics.preferredSize * 1.5) + 38,
+    implicitHeight: Math.max(Math.ceil(metrics.clampPreference(metrics.preferredSize) * 1.5) + 38,
         Math.ceil(metrics.baseSize * (1 + metrics.magnification) + metrics.artworkBottomInset + metrics.edgeMargin)
         + tooltip.height + tooltip.gap + 12)
-    exclusiveZone: ShellPreferences.hideMode === ShellPreferences.AlwaysVisible ? shelfDepth : 0
+    exclusiveZone: ShellPreferences.hideMode === ShellPreferences.AlwaysVisible ? Math.ceil(shelfDepth) : 0
     namespace: "sequoia-dock"
     // KWin refuses the popup grab of a menu unless this surface can take the keyboard (None and a switch to OnDemand on open both lose the menu).
     // A click therefore deactivates the focused window; PopupFocus gives it back after the popups close.
     keyboardFocus: WlrKeyboardFocus.OnDemand
     mask: Region { item: hitArea }
-    BackgroundEffect.blurRegion: plate.blurRegion
+    BackgroundEffect.blurRegion: shelf.y < panel.height ? plate.blurRegion : null
 
     EdgeAutoHide {
         id: autoHide
         dodgeWindows: ShellPreferences.hideMode === ShellPreferences.DodgeWindows
         alwaysHide: ShellPreferences.hideMode === ShellPreferences.AutoHide
         // Wayland sends no pointer motion during a drag, so a dragged file is what reveals a hidden dock.
-        hovered: hover.hovered || fileDrag.containsDrag
+        hovered: panel.pointerHovered || fileDrag.containsDrag
         held: panel.openPopups > 0 || panel.fileDragTiles > 0
+        screenGeometry: panel.screen
+            ? Qt.rect(panel.screen.x, panel.screen.y, panel.screen.width, panel.screen.height)
+            : Qt.rect(0, 0, 0, 0)
         // Use the resting width so magnification cannot change what counts as overlap.
         screenRegion: {
             const screen = panel.screen
@@ -183,10 +210,16 @@ ShellWindow {
     }
     Item {
         id: hitArea
+        readonly property real activeHeight: Math.max(panel.shelfDepth,
+            panel.pointerHovered || panel.openPopups > 0 ? row.height + panel.metrics.edgeMargin : panel.shelfDepth)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: panel.hidden ? panel.restingPlateWidth : plate.width
-        height: panel.hidden ? autoHide.revealThickness : Math.max(panel.shelfDepth, row.height + panel.metrics.edgeMargin)
+        width: panel.hidden && shelf.y >= panel.height - autoHide.revealThickness ? panel.width : plate.width
+        height: Math.max(autoHide.revealThickness, Math.ceil(activeHeight - shelf.y))
+        PointerPresence {
+            id: pointerPresence
+            anchors.fill: parent
+        }
         DropArea {
             id: fileDrag
             anchors.fill: parent

@@ -19,15 +19,16 @@ Item {
         acceptedButtons: Qt.LeftButton
         cursorShape: Qt.SizeVerCursor
         preventStealing: true
-        property real pressY
+        property real pressFromBottom
         property int startSize
         onPressed: mouse => {
-            pressY = mapToGlobal(mouse.x, mouse.y).y
+            pressFromBottom = handle.dock.height - handle.mapToItem(handle.dock.contentItem, mouse.x, mouse.y).y
             startSize = ShellPreferences.iconSize
         }
         onPositionChanged: mouse => {
             if (!pressed) return
-            const delta = pressY - mapToGlobal(mouse.x, mouse.y).y
+            const currentFromBottom = handle.dock.height - handle.mapToItem(handle.dock.contentItem, mouse.x, mouse.y).y
+            const delta = currentFromBottom - pressFromBottom
             ShellPreferences.setIconSize(handle.dock.metrics.clampPreference(startSize + Math.round(delta)))
         }
     }

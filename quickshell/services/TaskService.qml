@@ -11,6 +11,7 @@ Singleton {
     readonly property alias tasks: applications
     readonly property alias minimizedTasks: minimized
     readonly property bool ready: applications.initialized
+    property string lastActiveWindowId: ""
 
     function desktopId(launcher): string {
         return String(launcher || "").split("/").pop().replace(/^applications:/, "").replace(/\.desktop$/, "")
@@ -76,6 +77,10 @@ Singleton {
         onLauncherListChanged: {
             if (!initialized) return
             ShellPreferences.setLaunchers(launcherList)
+        }
+        onActiveTaskChanged: {
+            const id = service.windowId(activeTask)
+            if (id) service.lastActiveWindowId = id
         }
     }
 

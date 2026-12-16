@@ -5,6 +5,7 @@ import org.kde.taskmanager as TaskManager
 Scope {
     id: edge
     required property rect screenRegion
+    property rect screenGeometry: Qt.rect(0, 0, 0, 0)
     property bool dodgeWindows: false
     property bool alwaysHide: false
     property bool hovered: false
@@ -47,6 +48,8 @@ Scope {
             filterByActivity: true
             activity: activities.currentActivity
             filterMinimized: true
+            filterHidden: true
+            screenGeometry: edge.screenGeometry
             filterByRegion: TaskManager.RegionFilterMode.Intersect
             regionGeometry: edge.filterRegion
 

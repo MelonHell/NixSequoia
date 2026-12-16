@@ -33,11 +33,12 @@ Item {
     signal filesDropped(var urls)
 
     readonly property bool hovered: mouse.containsMouse
+    readonly property int interactiveWidth: iconHeight + dock.metrics.spacing
     readonly property bool tooltipAvailable: visible && hovered && !mouse.pressed && title.trim().length > 0
-        && mouse.mouseX < iconHeight + dock.metrics.spacing && !(menu?.visible ?? false) && !(preview?.visible ?? false)
-    readonly property point tooltipAnchor: Qt.point(glyph.x + glyph.width / 2, glyph.y)
+        && mouse.mouseX < interactiveWidth && !(menu?.visible ?? false) && !(preview?.visible ?? false)
+    readonly property point tooltipAnchor: Qt.point(glyph.x + glyph.width / 2, 0)
     readonly property int iconHeight: Math.round(dock.metrics.baseSize * dock.scaleFor(tile))
-    width: iconHeight + dock.metrics.spacing + (separatorAfter ? dock.metrics.sectionWidth : 0)
+    width: interactiveWidth + (separatorAfter ? dock.metrics.sectionWidth : 0)
     height: iconHeight + dock.metrics.artworkBottomInset
     anchors.bottom: parent.bottom
     Accessible.role: Accessible.Button
@@ -51,6 +52,7 @@ Item {
 
     function showMenu(modifiers) {
         cancelPreviewDelay()
+        dock.closePreviews(tile)
         if (preview) preview.close()
         if (lazyMenu) lazyMenu.active = true
         if (menu) menu.popupForTile(tile, modifiers)
@@ -122,7 +124,7 @@ Item {
             width: Math.max(height, label.implicitWidth + 8)
             height: 18
             color: Theme.palette.system.red
-            Text { id: label; anchors.centerIn: parent; color: Theme.palette.selection.foreground; font.pixelSize: Theme.type.badge; font.weight: Theme.type.weight.medium; text: tile.badge }
+            Text { id: label; anchors.centerIn: parent; color: Theme.palette.selection.foreground; font.pixelSize: Theme.type.badge; font.weight: Theme.type.weight.medium; text: tile.badge > 99 ? "99+" : String(tile.badge) }
         }
     }
     Rectangle {
@@ -157,12 +159,14 @@ Item {
         border.width: parent.activeFocus ? 2 : 0
         border.color: tile.palette.highlight
     }
+    DockHold { dock: tile.dock; active: mouse.dragging }
     MouseArea {
         id: mouse
-        anchors.fill: parent
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        width: tile.interactiveWidth
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        preventStealing: true
+        preventStealing: tile.reorderable && !tile.dock.overflowing
         property real startX: 0
         property bool dragging: false
         property int wheelDelta: 0
@@ -208,7 +212,8 @@ Item {
     DropArea {
         id: fileDrop
         enabled: tile.acceptsFileDrops
-        anchors.fill: parent
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        width: tile.interactiveWidth
         onEntered: event => { event.accepted = event.hasUrls }
         onDropped: event => {
             if (event.hasUrls) {

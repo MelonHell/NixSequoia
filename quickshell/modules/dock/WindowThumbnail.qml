@@ -10,6 +10,8 @@ Item {
     property bool emblem: false
     property bool capture: false
     readonly property string captureId: capture ? uuid.replace(/[{}]/g, "") : ""
+    readonly property int activeSerial: stream.item?.request?.objectSerial ?? 0
+    readonly property bool pictureReady: !!(pictureLoader.item?.ready)
 
     Loader {
         id: stream
@@ -36,18 +38,23 @@ Item {
             }
         }
     }
-    PipeWire.PipeWireSourceItem {
-        id: picture
+    Loader {
+        id: pictureLoader
         anchors.fill: parent
-        objectSerial: stream.item?.request?.objectSerial ?? 0
+        active: thumbnail.capture && thumbnail.activeSerial > 0
+        sourceComponent: Component {
+            PipeWire.PipeWireSourceItem {
+                objectSerial: thumbnail.activeSerial
+            }
+        }
     }
     Kirigami.Icon {
-        visible: !picture.ready || thumbnail.emblem
-        width: picture.ready ? parent.width * 0.46 : (thumbnail.emblem ? parent.width : Math.min(46, parent.width))
+        visible: !thumbnail.pictureReady || thumbnail.emblem
+        width: thumbnail.pictureReady ? parent.width * 0.46 : (thumbnail.emblem ? parent.width : Math.min(46, parent.width))
         height: width
         roundToIconSize: !thumbnail.emblem
-        x: picture.ready ? parent.width - width : (parent.width - width) / 2
-        y: picture.ready ? parent.height - height : (parent.height - height) / 2
+        x: thumbnail.pictureReady ? parent.width - width : (parent.width - width) / 2
+        y: thumbnail.pictureReady ? parent.height - height : (parent.height - height) / 2
         source: thumbnail.icon
     }
 }
