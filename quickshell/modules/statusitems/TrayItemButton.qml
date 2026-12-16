@@ -9,6 +9,7 @@ StatusButton {
     required property bool tooltipEnabled
     property TrayMenu contextMenu
     signal menuRequested()
+    signal itemActivated()
     readonly property string tooltipDescription: {
         const description = modelData?.tooltipDescription?.trim() ?? ""
         return description === text ? "" : description
@@ -21,8 +22,12 @@ StatusButton {
     background: BarButtonBackground { active: button.selected || button.visualFocus }
 
     function activateItem() {
-        if (modelData?.onlyMenu) showMenu()
-        else modelData?.activate()
+        if (modelData?.onlyMenu) {
+            showMenu()
+        } else {
+            modelData?.activate()
+            itemActivated()
+        }
     }
 
     function showMenu() {
@@ -45,8 +50,12 @@ StatusButton {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => {
-            if (mouse.button === Qt.RightButton) button.showMenu()
-            else button.modelData?.secondaryActivate()
+            if (mouse.button === Qt.RightButton) {
+                button.showMenu()
+            } else {
+                button.modelData?.secondaryActivate()
+                button.itemActivated()
+            }
         }
     }
     WheelHandler {

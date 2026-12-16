@@ -10,18 +10,29 @@ PopoverButton {
     required property ShellScreen targetScreen
     autoToggle: false
     signal popupClosedByPointer()
+    property int wallClockRevision: 0
+    readonly property date currentTime: {
+        wallClockRevision
+        return SystemStatus.clock.date
+    }
     readonly property var language: Qt.locale(I18n.language)
-    text: language.toString(SystemStatus.clock.date, "ddd d MMM") + "  "
-        + language.toString(SystemStatus.clock.date, language.timeFormat(Locale.ShortFormat))
+    text: language.toString(currentTime, "ddd d MMM") + "  "
+        + language.toString(currentTime, language.timeFormat(Locale.ShortFormat))
     Accessible.name: text + ", " + I18n.strings.notificationCenter
     Accessible.description: I18n.strings.clockCalendarHint
     selected: notificationCenter.visible || calendar.visible
+    Connections {
+        target: SystemState
+        function onWallClockChanged() { clockButton.wallClockRevision++ }
+    }
     function toggleNotifications(fromPointer = false) {
         if (notificationCenter.visible) {
             notificationCenter.close()
             if (fromPointer) popupClosedByPointer()
-        } else {
+        } else if (calendar.visible) {
             calendar.close()
+            Qt.callLater(() => { if (!calendar.visible) notificationCenter.open() })
+        } else {
             notificationCenter.open()
         }
     }
@@ -29,8 +40,10 @@ PopoverButton {
         if (calendar.visible) {
             calendar.close()
             if (fromPointer) popupClosedByPointer()
-        } else {
+        } else if (notificationCenter.visible) {
             notificationCenter.close()
+            Qt.callLater(() => { if (!notificationCenter.visible) calendar.open() })
+        } else {
             calendar.open()
         }
     }
@@ -46,7 +59,7 @@ PopoverButton {
     }
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.RightButton | (notificationCenter.visible ? Qt.LeftButton : Qt.NoButton)
+        acceptedButtons: Qt.RightButton | (notificationCenter.visible || calendar.visible ? Qt.LeftButton : Qt.NoButton)
         onPressed: mouse => {
             if (mouse.button === Qt.RightButton) clockButton.toggleCalendar(mouse.source === Qt.MouseEventNotSynthesized)
         }

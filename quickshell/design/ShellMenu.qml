@@ -12,14 +12,16 @@ Controls.Menu {
     readonly property int anchorOverlap: 3
     readonly property int minimumContentWidth: 194
 
-    function popupBelow(button: Item, x = button.width - width): void {
+    function popupBelow(button: Item, x): void {
+        opener = button
+        const offset = x === undefined ? button.width - (width > 0 ? width : implicitWidth) : x
         // Let the opener handle repeat clicks before Qt can dismiss and replay them.
         closePolicy = Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
         topInset = Theme.metrics.menuBarPopupGap
-        popup(button, x, button.height)
+        popup(button, offset, button.height)
     }
 
-    function toggleBelow(button: Item, x = button.width - width): void {
+    function toggleBelow(button: Item, x): void {
         if (visible) dismiss()
         else popupBelow(button, x)
     }

@@ -57,7 +57,7 @@ Singleton {
     }
 
     function startOperation(network: WifiNetwork, psk: string) {
-        if (!wifiOn || pendingNetwork || !network || network.stateChanging || !networks.includes(network))
+        if (!wifiOn || pendingNetwork || !network || network.stateChanging || !wifi?.networks.values.includes(network))
             return;
         operation.error = "";
         disconnecting = network.connected;
@@ -120,7 +120,7 @@ Singleton {
             } else if (status.disconnecting) {
                 status.finishOperation("disconnectFailed");
             } else if ((reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout) && status.hasPersonalSecurity(network)) {
-                status.passwordNetwork = network;
+                if (scanner.pages > 0) status.passwordNetwork = network;
                 status.finishOperation(status.triedPassword ? "wifiAuthenticationFailed" : "");
             } else {
                 status.finishOperation(reason === ConnectionFailReason.WifiNetworkLost ? "connectionUnavailable"

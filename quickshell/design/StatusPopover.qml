@@ -10,6 +10,7 @@ Controls.Popup {
     readonly property PopoverHost host: anchorItem?.host ?? null
     property real preferredWidth: implicitWidth
     property bool closeOnOpener: true
+    property bool suppressEscape: false
     // Without chrome the popup draws no surface and keeps the content flush with its edges.
     property bool chrome: true
     property bool scrollable: false
@@ -60,7 +61,7 @@ Controls.Popup {
     // Escape stays with the popup window even when no item inside it has the focus; a text field being composed keeps it.
     readonly property Shortcut escapeKey: Shortcut {
         sequence: "Escape"
-        enabled: popup.visible
+        enabled: popup.visible && !popup.suppressEscape
             && typeof popup.contentItem?.Window.window?.activeFocusItem?.inputMethodComposing === "undefined"
         onActivated: popup.close()
     }

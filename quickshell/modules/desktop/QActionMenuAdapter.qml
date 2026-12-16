@@ -10,7 +10,11 @@ QtObject {
         presenter.prepare(nativeMenu)
         update()
     }
-    function close() { presenter.closed(nativeMenu) }
+    function close() {
+        Qt.callLater(() => {
+            if (source && presenter && nativeMenu) presenter.closed(nativeMenu)
+        })
+    }
     function update() {
         const next = presenter.actions(nativeMenu)
         if (next.length !== items.length || next.some((action, index) => action !== items[index]))
@@ -25,7 +29,7 @@ QtObject {
     }
     // QAction uses '&' for mnemonics and '&&' for a literal ampersand.
     function label(action) { return (action?.text ?? "").replace(/&&|&/g, mark => mark === "&&" ? "&" : "") }
-    function separator(action) { return presenter.separator(action) && !action.text }
+    function separator(action) { return presenter.separator(action) && !(action?.text) }
     function enabled(action) { return !!action?.enabled && !presenter.separator(action) }
     function checkable(action) { return !!action?.checkable }
     function checked(action) { return !!action?.checked }

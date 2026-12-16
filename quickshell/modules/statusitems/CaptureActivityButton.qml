@@ -39,55 +39,53 @@ PopoverButton {
 
     popover: StatusPopover {
         id: popup
+        scrollable: true
         preferredWidth: 264
+        bodySpacing: 8
         onAboutToShow: button.heldIconWidth = icons.implicitWidth
         onClosed: button.heldIconWidth = 0
 
-        contentItem: ColumnLayout {
-            spacing: 8
+        Repeater {
+            model: button.captures
+            RowLayout {
+                required property var modelData
+                readonly property string apps: modelData.names.filter(Boolean).join(", ")
+                Layout.fillWidth: true
+                spacing: 8
 
-            Repeater {
-                model: button.captures
-                RowLayout {
-                    required property var modelData
-                    readonly property string apps: modelData.names.filter(Boolean).join(", ")
+                StatusSymbol {
+                    symbol: modelData.symbol
+                    Layout.alignment: Qt.AlignTop
+                }
+
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 3
 
-                    StatusSymbol {
-                        symbol: modelData.symbol
-                        Layout.alignment: Qt.AlignTop
+                    ShellText {
+                        Layout.fillWidth: true
+                        text: modelData.text
+                        role: ShellText.Section
+                        wrapMode: Text.Wrap
                     }
 
-                    ColumnLayout {
+                    ShellText {
                         Layout.fillWidth: true
-                        spacing: 3
-
-                        ShellText {
-                            Layout.fillWidth: true
-                            text: modelData.text
-                            role: ShellText.Section
-                            wrapMode: Text.Wrap
-                        }
-
-                        ShellText {
-                            Layout.fillWidth: true
-                            visible: !!apps
-                            text: apps
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                        }
+                        visible: !!apps
+                        text: apps
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
                     }
                 }
             }
+        }
 
-            ShellText {
-                Layout.fillWidth: true
-                visible: !CaptureActivity.active
-                text: I18n.strings.captureEnded
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
+        ShellText {
+            Layout.fillWidth: true
+            visible: !CaptureActivity.active
+            text: I18n.strings.captureEnded
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
         }
     }
 }

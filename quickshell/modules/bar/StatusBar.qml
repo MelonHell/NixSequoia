@@ -35,6 +35,9 @@ ShellWindow {
     }
     EdgeAutoHide {
         id: autoHide
+        screenGeometry: panel.screen
+            ? Qt.rect(panel.screen.x, panel.screen.y, panel.screen.width, panel.screen.height)
+            : Qt.rect(0, 0, 0, 0)
         screenRegion: panel.screen ? Qt.rect(panel.screen.x, panel.screen.y, panel.screen.width, Theme.metrics.menuBarHeight)
             : Qt.rect(0, 0, 0, 0)
         dodgeWindows: true
@@ -80,6 +83,10 @@ ShellWindow {
                 id: appBar
                 popupController: popupController
                 onApplicationsRequested: panel.applicationsRequested()
+                onImplicitWidthChanged: {
+                    const maxScroll = Math.max(0, implicitWidth - headings.width)
+                    if (headings.contentX > maxScroll) headings.contentX = maxScroll
+                }
             }
         }
         Row {
@@ -111,8 +118,12 @@ ShellWindow {
                     buttonPadding: 7
                     highlightOnHover: false
                     layoutVisible: layouts.keyboard.layoutsList.length > 1
-                    layoutLabel: currentLayout?.shortName?.toLowerCase() === "us"
-                        ? "U.S." : (currentLayout?.displayName?.trim() || currentLayout?.shortName?.trim() || "").toUpperCase()
+                    layoutLabel: {
+                        const display = currentLayout?.displayName?.trim() || ""
+                        const shortName = currentLayout?.shortName?.trim() || ""
+                        if (!display && shortName.toLowerCase() === "us") return "U.S."
+                        return (display || shortName).toUpperCase()
+                    }
                     layoutDescription: currentLayout?.longName?.trim() || layoutLabel || I18n.strings.keyboardLayouts
                     layoutAccessibleName: layoutLabel
                         ? I18n.strings.keyboardLayoutAccessible.arg(layoutDescription) : layoutDescription
@@ -133,15 +144,19 @@ ShellWindow {
 
                     KeyboardLayoutMenu {
                         id: layouts
+                        readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
+                        onKeyboardActiveChanged: if (keyboardActive && visible) popupController.capture(layouts)
                         onAboutToShow: popupController.show(layouts)
-                        onOpened: popupController.capture(layouts)
+                        onOpened: if (keyboardActive) popupController.capture(layouts)
                         onClosed: popupController.hide(layouts)
                         Component.onDestruction: popupController.hide(layouts)
                     }
                     ShellMenu {
                         id: power
+                        readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
+                        onKeyboardActiveChanged: if (keyboardActive && visible) popupController.capture(power)
                         onAboutToShow: popupController.show(power)
-                        onOpened: popupController.capture(power)
+                        onOpened: if (keyboardActive) popupController.capture(power)
                         onClosed: popupController.hide(power)
                         Component.onDestruction: popupController.hide(power)
                         ShellMenuItem { text: I18n.strings.battery.arg(systemIndicators.batteryPercent); enabled: false }

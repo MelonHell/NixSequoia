@@ -47,10 +47,12 @@ Singleton {
             // Only a complete top-level monitor batch ends with this delimiter.
             splitMarker: "\n]\n"
             onRead: batch => {
-                if (!batch.trim())
+                // pw-dump can emit single-line empty batches ("[]\n") without the "\n]\n" terminator.
+                const cleaned = batch.replace(/^(?:\s*\[\s*\]\s*\n)+/, "")
+                if (!cleaned.trim())
                     return
                 try {
-                    if (graph.update(JSON.parse(batch + "\n]"))) activity.refreshDetails()
+                    if (graph.update(JSON.parse(cleaned + "\n]"))) activity.refreshDetails()
                     monitor.markHealthy()
                 } catch (error) {
                     console.warn("Capture activity: invalid PipeWire monitor batch", error)

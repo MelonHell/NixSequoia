@@ -15,8 +15,8 @@ Singleton {
 
         errorReset.stop()
         state.failed = false
-        lease.command = ["shell-keep-awake", reason]
         state.requested = !active
+        if (state.requested) lease.command = ["shell-keep-awake", reason]
         lease.running = state.requested
     }
 

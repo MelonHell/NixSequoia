@@ -12,6 +12,7 @@ PopoverButton {
     visible: FileOperations.jobs.activeJobsCount > 0 || selected
 
     popover: StatusPopover {
+        id: popup
         scrollable: true
         preferredWidth: 320
         bodySpacing: 10
@@ -30,7 +31,7 @@ PopoverButton {
         }
 
         Repeater {
-            model: FileOperations.jobs
+            model: popup.visible ? FileOperations.jobs : null
 
             FileOperationRow {
                 Layout.fillWidth: true

@@ -57,13 +57,17 @@ ColumnLayout {
     Component.onDestruction: NetworkStatus.closeWifiPage()
 
     ConnectivityHeader {
+        id: wifiHeader
         Layout.fillWidth: true
         label: I18n.strings.wifi
         toggleEnabled: page.radioAvailable
         checked: page.radioOn
         status: page.statusMessage
         statusVisible: !page.passwordNetwork
-        onToggled: checked => Networking.wifiEnabled = checked
+        onToggled: checked => {
+            Networking.wifiEnabled = checked
+            wifiHeader.checked = Qt.binding(() => page.radioOn)
+        }
     }
 
     Repeater {

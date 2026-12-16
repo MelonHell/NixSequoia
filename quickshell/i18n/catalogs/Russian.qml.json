@@ -118,7 +118,7 @@
   "fileOperationRemaining": "Осталось %1",
   "fileOperationEstimating": "Оценка времени…",
   "fileOperationPaused": "Приостановлено",
-  "fileOperationPercent": "%1 %",
+  "fileOperationPercent": "%1%",
   "fileOperationResume": "Продолжить",
   "fileOperationPause": "Приостановить",
   "fileOperationCancel": "Отменить",

@@ -24,6 +24,7 @@ ColumnLayout {
     }
 
     ConnectivityHeader {
+        id: bluetoothHeader
         Layout.fillWidth: true
         label: I18n.strings.bluetooth
         toggleEnabled: !!page.adapter && !page.blocked && !page.powerChanging
@@ -31,6 +32,7 @@ ColumnLayout {
         onToggled: checked => {
             if (page.adapter)
                 page.adapter.enabled = checked;
+            bluetoothHeader.checked = Qt.binding(() => page.radioOn)
         }
         status: !page.adapter ? I18n.strings.bluetoothUnavailable
             : page.blocked ? I18n.strings.bluetoothBlocked

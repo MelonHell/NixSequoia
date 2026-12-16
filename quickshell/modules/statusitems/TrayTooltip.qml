@@ -8,8 +8,21 @@ ShellWindow {
     required property ShellScreen targetScreen
     required property Item panelContent
     property TrayItemButton owner
+    property StatusPopover overflowPopover
     readonly property int gap: 4
-    readonly property point ownerBottom: owner?.mapToItem(panelContent, owner.width / 2, owner.height) ?? Qt.point(0, 0)
+    readonly property point ownerBottom: {
+        if (!owner) return Qt.point(0, 0)
+        if (owner.Window.window === panelContent.Window.window)
+            return owner.mapToItem(panelContent, owner.width / 2, owner.height)
+        if (overflowPopover && overflowPopover.anchorItem && overflowPopover.contentItem) {
+            const inside = owner.mapToItem(overflowPopover.contentItem, owner.width / 2, owner.height)
+            const origin = overflowPopover.anchorItem.mapToItem(panelContent,
+                overflowPopover.anchorItem.popupX(overflowPopover.width), overflowPopover.lead)
+            return Qt.point(origin.x + overflowPopover.leftPadding + inside.x,
+                origin.y + overflowPopover.topPadding + inside.y)
+        }
+        return Qt.point(0, 0)
+    }
 
     // A separate input-transparent surface can extend past the bar without
     // joining Qt's popup stack or changing the overflow grid's grab.

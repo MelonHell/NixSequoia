@@ -27,9 +27,12 @@ QtObject {
         }
     }
     function close() {
-        stopWatching()
         // Qt dismisses the menu before emitting triggered.
-        Qt.callLater(() => { if (source && !source.populatedMenu?.visible) source.populated = false })
+        Qt.callLater(() => {
+            if (!source || source.populatedMenu?.visible) return
+            source.stopWatching()
+            source.populated = false
+        })
     }
     function stopWatching() {
         if (watching) {

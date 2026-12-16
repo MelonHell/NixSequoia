@@ -15,7 +15,7 @@ Controls.MenuBar {
     background: null
     padding: 0
     readonly property int labelGap: Theme.metrics.menuBarLabelGap
-    readonly property bool menuVisible: Array.from(menus).some(menu => menu.visible)
+    readonly property bool menuVisible: count >= 0 && Array.from(menus).some(menu => menu.visible)
     property bool menuSession: false
     spacing: 0
     height: Theme.metrics.menuBarHeight

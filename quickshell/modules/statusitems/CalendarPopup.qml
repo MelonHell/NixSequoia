@@ -9,7 +9,18 @@ StatusPopover {
     id: calendar
     preferredWidth: 248
     closeOnOpener: false
-    readonly property date today: SystemStatus.clock.date
+    property int wallClockRevision: 0
+    readonly property date today: {
+        wallClockRevision
+        return SystemStatus.clock.date
+    }
+    Connections {
+        target: SystemState
+        function onWallClockChanged() {
+            calendar.wallClockRevision++
+            if (calendar.visible) calendar.page = new Date()
+        }
+    }
     readonly property var language: Qt.locale(I18n.language)
     property date page: today
     function shift(months) { page = new Date(page.getFullYear(), page.getMonth() + months, 1) }

@@ -34,10 +34,14 @@ Singleton {
         return node?.description || node?.nickname || node?.name || ""
     }
     function volumePercent(percent: real): real {
+        if (!Number.isFinite(percent)) return 0
         return Math.max(0, Math.min(100, percent))
     }
     function adjustVolume(delta: real): void {
-        if (audio) setVolume(audio.volume * 100 + delta)
+        if (!audio) return
+        const current = Number.isFinite(audio.volume) ? audio.volume * 100 : 0
+        const cap = delta < 0 ? Math.max(100, current) : 100
+        audio.volume = Math.max(0, Math.min(cap, current + delta)) / 100
     }
 
     function setVolume(percent: real) {

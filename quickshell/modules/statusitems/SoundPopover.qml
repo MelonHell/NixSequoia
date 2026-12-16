@@ -7,25 +7,24 @@ import qs.services
 
 StatusPopover {
     id: sound
+    scrollable: true
     preferredWidth: 288
+    bodySpacing: 5
+    maxContentHeight: 420
 
-    contentItem: ColumnLayout {
-        spacing: 5
-
-        VolumeControl { Layout.fillWidth: true }
-        ShellSeparator {
-            Layout.fillWidth: true
-            Layout.topMargin: 3
-        }
-        SoundDeviceList { Layout.fillWidth: true }
-        ShellMenuItem {
-            Layout.fillWidth: true
-            text: I18n.strings.soundSettings
-            standalone: true
-            onTriggered: {
-                sound.close()
-                SystemStatus.settings("kcm_pulseaudio")
-            }
+    VolumeControl { Layout.fillWidth: true }
+    ShellSeparator {
+        Layout.fillWidth: true
+        Layout.topMargin: 3
+    }
+    SoundDeviceList { Layout.fillWidth: true }
+    ShellMenuItem {
+        Layout.fillWidth: true
+        text: I18n.strings.soundSettings
+        standalone: true
+        onTriggered: {
+            sound.close()
+            SystemStatus.settings("kcm_pulseaudio")
         }
     }
 }

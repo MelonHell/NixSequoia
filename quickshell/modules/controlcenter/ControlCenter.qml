@@ -15,9 +15,16 @@ StatusPopover {
     scrollable: true
     preferredWidth: 320
     maxContentHeight: 440
+    suppressEscape: page === "wifi" && !!NetworkStatus.passwordNetwork
+    property StatusPopoverAnchor pendingAnchor: null
+    property string pendingPage: ""
 
     function toggleFrom(anchor: StatusPopoverAnchor, nextPage: string) {
         if (visible && opener === anchor) {
+            close()
+        } else if (visible) {
+            pendingAnchor = anchor
+            pendingPage = nextPage
             close()
         } else {
             opener = anchor
@@ -27,6 +34,18 @@ StatusPopover {
     }
 
     onClosed: {
+        if (pendingAnchor) {
+            const nextAnchor = pendingAnchor
+            const nextPage = pendingPage
+            pendingAnchor = null
+            pendingPage = ""
+            Qt.callLater(() => {
+                opener = nextAnchor
+                page = nextPage
+                open()
+            })
+            return
+        }
         page = "overview"
         opener = defaultAnchor
     }
@@ -158,7 +177,7 @@ StatusPopover {
                     required property int brightness
                     required property int maxBrightness
                     Layout.fillWidth: true
-                    title: I18n.strings.brightness + " · " + label + (outputs.count > 1 ? " " + (index + 1) : "")
+                    title: [I18n.strings.brightness, label].filter(Boolean).join(" · ") + (outputs.count > 1 ? " " + (index + 1) : "")
                     maximum: maxBrightness
                     value: brightness
                     onMoved: value => SystemStatus.setBrightness(displayName, Math.round(value))

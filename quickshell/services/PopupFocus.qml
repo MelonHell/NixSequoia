@@ -74,10 +74,12 @@ Singleton {
         return {windowId: activeWindowId, toplevel: activeToplevel, selection: state.selection}
     }
 
-    function open(owner, screen, sameScreen = true, remembered = null): void {
+    function open(owner, screen, sameScreen, remembered): void {
+        const matchScreen = sameScreen === undefined ? true : Boolean(sameScreen)
+        const saved = remembered === undefined ? null : remembered
         const existing = state.owners.includes(owner)
-        const snapshot = remember(sameScreen ? screen : null)
-            ?? (remembered?.selection === state.selection ? remembered : null)
+        const snapshot = remember(matchScreen ? screen : null)
+            ?? (saved?.selection === state.selection ? saved : null)
 
         // A layer surface can report focus before it receives its opening click.
         if (existing) {
@@ -88,8 +90,9 @@ Singleton {
             return
         }
         if (!state.owners.length && !state.restorePending) {
+            const elapsed = Date.now() - state.lostAt
             const recent = !activeWindowId && !activeToplevel
-                && (!sameScreen || screen?.name === state.lastScreen) && Date.now() - state.lostAt < 250
+                && (!matchScreen || screen?.name === state.lastScreen) && elapsed >= 0 && elapsed < 250
             state.windowId = snapshot?.windowId ?? (recent ? state.lastWindowId : "")
             state.toplevel = snapshot?.toplevel ?? (recent ? state.lastToplevel : null)
             state.captured = false

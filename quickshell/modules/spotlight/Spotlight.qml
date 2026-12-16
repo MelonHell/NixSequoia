@@ -15,6 +15,9 @@ ShellWindow {
     readonly property bool browsing: applicationsOnly && !searching
     property point lastPointer
     property bool pointerSeen: false
+    property bool selectionMoved: false
+    property bool windowActivated: false
+    readonly property bool windowActive: sheet.Window.window?.active ?? false
     // The sheet resizes with the results, but not on the reset that happens as it opens.
     property bool animateSheet: false
 
@@ -58,6 +61,7 @@ ShellWindow {
 
     // Enter works at once in both modes: the first entry is selected.
     function resetResults() {
+        selectionMoved = false
         apps.currentIndex = apps.count > 0 ? 0 : -1
         apps.positionViewAtBeginning()
         results.currentIndex = results.count > 0 ? 0 : -1
@@ -73,13 +77,17 @@ ShellWindow {
         const moved = scenePosition.x !== lastPointer.x || scenePosition.y !== lastPointer.y
         lastPointer = scenePosition
         // The first position is only the pointer resting where the window appeared.
-        if (moved && pointerSeen) view.currentIndex = index
+        if (moved && pointerSeen) {
+            selectionMoved = true
+            view.currentIndex = index
+        }
         pointerSeen = true
     }
 
     function selectEdge(last: bool) {
         const view = browsing ? apps : results
         if (!view.count) return
+        selectionMoved = true
         view.currentIndex = last ? view.count - 1 : 0
         view.positionViewAtIndex(view.currentIndex, browsing ? GridView.Contain : ListView.Contain)
     }
@@ -87,6 +95,7 @@ ShellWindow {
     function moveSelection(step: int) {
         const view = browsing ? apps : results
         if (!view.count) return
+        selectionMoved = true
         const index = view.currentIndex < 0 ? 0 : view.currentIndex + step
         view.currentIndex = Math.max(0, Math.min(view.count - 1, index))
         view.positionViewAtIndex(view.currentIndex, browsing ? GridView.Contain : ListView.Contain)
@@ -107,9 +116,14 @@ ShellWindow {
 
     onVisibleChanged: {
         animateSheet = false
+        windowActivated = false
         if (!visible) return
         reset()
         Qt.callLater(() => spotlight.animateSheet = spotlight.visible)
+    }
+    onWindowActiveChanged: {
+        if (windowActive) windowActivated = true
+        else if (visible && windowActivated && !pinMenu.visible) close()
     }
 
     Connections {
@@ -135,10 +149,48 @@ ShellWindow {
 
     GlassSurface {
         id: sheet
-        // Escape from any focused entry, for example after the pin menu closed on a tile.
+        clip: true
+        readonly property real viewportWidth: spotlight.width > 0 ? spotlight.width : (spotlight.targetScreen?.width ?? 656)
+        readonly property real viewportHeight: spotlight.height > 0 ? spotlight.height : (spotlight.targetScreen?.height ?? 720)
+        // Escape and navigation stay available even after Tab moves focus to mode buttons or after pinMenu closes.
         Keys.onEscapePressed: event => {
             event.accepted = !pinMenu.visible && !search.inputMethodComposing
             if (event.accepted) spotlight.close()
+        }
+        Keys.onPressed: event => {
+            if (search.inputMethodComposing || pinMenu.visible) return
+            switch (event.key) {
+            case Qt.Key_Up:
+                spotlight.moveSelection(spotlight.browsing ? -sheet.appColumns : -1)
+                break
+            case Qt.Key_Down:
+                spotlight.moveSelection(spotlight.browsing ? sheet.appColumns : 1)
+                break
+            case Qt.Key_PageUp:
+            case Qt.Key_PageDown:
+                spotlight.moveSelection(event.key === Qt.Key_PageUp ? -spotlight.pageStep() : spotlight.pageStep())
+                break
+            case Qt.Key_Home:
+            case Qt.Key_End:
+                if (search.activeFocus && search.text.length > 0) return
+                spotlight.selectEdge(event.key === Qt.Key_End)
+                break
+            case Qt.Key_Left:
+            case Qt.Key_Right:
+                if (!spotlight.browsing || (search.activeFocus && search.text.length > 0)) return
+                spotlight.moveSelection(event.key === Qt.Key_Left ? -1 : 1)
+                break
+            case Qt.Key_Menu:
+            case Qt.Key_F10: {
+                if (event.key === Qt.Key_F10 && !(event.modifiers & Qt.ShiftModifier)) return
+                const current = (spotlight.browsing ? apps : results).currentItem
+                if (current) spotlight.showPinMenu(current.modelData, current.mapToItem(sheet, current.width / 2, current.height / 2))
+                break
+            }
+            default:
+                return
+            }
+            event.accepted = true
         }
         windowOrigin: Qt.point(x, y)
         readonly property int inset: 14
@@ -158,9 +210,9 @@ ShellWindow {
             const count = finder.results.length
             return count ? Math.min(maxBodyHeight, count * resultRowHeight) : emptyBodyHeight
         }
-        width: Math.min(624, Math.max(1, spotlight.width - 32))
-        height: Math.min(Math.max(1, spotlight.height - y - 16), headerHeight + bodyHeight + (bodyHeight > 0 ? 10 : 0))
-        y: Math.max(16, Math.round((spotlight.height - headerHeight - maxBodyHeight - 10) / 2))
+        width: Math.min(624, Math.max(1, viewportWidth - 32))
+        height: Math.min(Math.max(1, viewportHeight - y - 16), headerHeight + bodyHeight + (bodyHeight > 0 ? 10 : 0))
+        y: Math.max(16, Math.round((viewportHeight - headerHeight - maxBodyHeight - 10) / 2))
         anchors.horizontalCenter: parent.horizontalCenter
         Behavior on height {
             enabled: spotlight.animateSheet
@@ -187,42 +239,6 @@ ShellWindow {
             Keys.onEscapePressed: event => {
                 event.accepted = !inputMethodComposing && !pinMenu.visible
                 if (event.accepted) spotlight.close()
-            }
-
-            Keys.onPressed: event => {
-                if (inputMethodComposing) return
-                switch (event.key) {
-                case Qt.Key_Up:
-                    spotlight.moveSelection(spotlight.browsing ? -sheet.appColumns : -1)
-                    break
-                case Qt.Key_Down:
-                    spotlight.moveSelection(spotlight.browsing ? sheet.appColumns : 1)
-                    break
-                case Qt.Key_PageUp:
-                case Qt.Key_PageDown:
-                    spotlight.moveSelection(event.key === Qt.Key_PageUp ? -spotlight.pageStep() : spotlight.pageStep())
-                    break
-                case Qt.Key_Home:
-                case Qt.Key_End:
-                    if (text.length > 0) return
-                    spotlight.selectEdge(event.key === Qt.Key_End)
-                    break
-                case Qt.Key_Left:
-                case Qt.Key_Right:
-                    if (!spotlight.browsing || text.length > 0) return
-                    spotlight.moveSelection(event.key === Qt.Key_Left ? -1 : 1)
-                    break
-                case Qt.Key_Menu:
-                case Qt.Key_F10: {
-                    if (event.key === Qt.Key_F10 && !(event.modifiers & Qt.ShiftModifier)) return
-                    const current = (spotlight.browsing ? apps : results).currentItem
-                    if (current) spotlight.showPinMenu(current.modelData, current.mapToItem(sheet, current.width / 2, current.height / 2))
-                    break
-                }
-                default:
-                    return
-                }
-                event.accepted = true
             }
 
             StatusSymbol {
@@ -319,8 +335,14 @@ ShellWindow {
             model: ScriptModel {
                 objectProp: "id"
                 values: spotlight.visible && spotlight.searching ? finder.results : []
+                onValuesChanged: {
+                    if (!spotlight.selectionMoved && results.count > 0) {
+                        results.currentIndex = 0
+                        results.positionViewAtBeginning()
+                    }
+                }
             }
-            onCountChanged: if (count > 0 && currentIndex < 0) currentIndex = 0
+            onCountChanged: if (count > 0 && (!spotlight.selectionMoved || currentIndex < 0)) currentIndex = 0
             delegate: SpotlightEntry {
                 id: result
                 width: results.width - 7

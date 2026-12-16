@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import qs.design
 import qs.i18n
+import qs.services
 
 Row {
     id: tray
@@ -30,9 +31,11 @@ Row {
             tooltipEnabled: !tray.menuVisible
             contextMenu: TrayMenu {
                 id: inlineMenu
+                readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
                 trayHandle: inlineButton.modelData?.menu ?? null
+                onKeyboardActiveChanged: if (keyboardActive && visible) tray.controller.capture(inlineMenu)
                 onAboutToShow: tray.controller.show(inlineMenu)
-                onOpened: tray.controller.capture(inlineMenu)
+                onOpened: if (keyboardActive) tray.controller.capture(inlineMenu)
                 onClosed: tray.controller.hide(inlineMenu)
                 Component.onDestruction: tray.controller?.hide(inlineMenu)
             }
@@ -62,10 +65,12 @@ Row {
         }
         TrayMenu {
             id: overflowMenu
+            readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
             trayHandle: tray.overflowMenuItem?.hasMenu ? tray.overflowMenuItem.menu : null
             onTrayHandleChanged: if (!trayHandle && visible) close()
+            onKeyboardActiveChanged: if (keyboardActive && visible) tray.controller.capture(overflowMenu)
             onAboutToShow: tray.controller.show(overflowMenu)
-            onOpened: tray.controller.capture(overflowMenu)
+            onOpened: if (keyboardActive) tray.controller.capture(overflowMenu)
             Component.onDestruction: tray.controller?.hide(overflowMenu)
             onClosed: Qt.callLater(() => {
                 if (!visible) tray.controller.hide(overflowMenu)
@@ -82,7 +87,7 @@ Row {
         }
     }
 
-    TrayTooltip { id: tooltip; targetScreen: tray.screen; panelContent: tray.panelContent }
+    TrayTooltip { id: tooltip; targetScreen: tray.screen; panelContent: tray.panelContent; overflowPopover: overflow }
 
     StatusPopover {
         id: overflow
@@ -91,9 +96,12 @@ Row {
             grid.currentIndex = 0
             if (tray.openingOverflowMenu) Qt.callLater(() => {
                 // Open from the panel after the grid's popup window releases its grab.
-                if (overflowButton.visible && overflowMenu.trayHandle)
+                if (overflowButton.visible && overflowMenu.trayHandle) {
                     overflowMenu.popupBelow(overflowButton, 0)
-                else tray.overflowMenuItem = null
+                } else {
+                    tray.controller.hide(overflowMenu)
+                    tray.overflowMenuItem = null
+                }
                 tray.openingOverflowMenu = false
             })
         }
@@ -118,9 +126,14 @@ Row {
                 tooltipEnabled: overflow.opened && !grid.moving
                 onActiveFocusChanged: if (activeFocus) grid.currentIndex = index
                 onTooltipEligibleChanged: if (tooltipEligible) tooltip.owner = overflowItem
+                onItemActivated: {
+                    PopupFocus.forget()
+                    overflow.close()
+                }
                 onMenuRequested: {
                     tray.overflowMenuItem = modelData
                     tray.openingOverflowMenu = true
+                    tray.controller.show(overflowMenu)
                     overflow.close()
                 }
             }
