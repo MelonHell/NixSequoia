@@ -49,6 +49,21 @@ async def hold_leases(reason):
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stopped.set)
 
+    stdin_transport = None
+
+    class ParentWatch(asyncio.Protocol):
+        def eof_received(self):
+            stopped.set()
+            return False
+
+        def connection_lost(self, exc):
+            stopped.set()
+
+    try:
+        stdin_transport, _ = await loop.connect_read_pipe(ParentWatch, sys.stdin)
+    except (OSError, ValueError):
+        pass
+
     bus = MessageBus()
     disconnected = None
     try:
@@ -73,13 +88,18 @@ async def hold_leases(reason):
             acquired.append((owner, path, interface, reply.body[0]))
 
         if not stopped.is_set() and bus.connected:
-            print("active", flush=True)
+            try:
+                print("active", flush=True)
+            except BrokenPipeError:
+                stopped.set()
             await stopped.wait()
         if lost:
             raise RuntimeError(f"Lost the D-Bus owner of {lost}")
         if not bus.connected:
             raise RuntimeError("Disconnected from the session bus")
     finally:
+        if stdin_transport is not None:
+            stdin_transport.close()
         if bus.connected:
             # Cookies are scoped to the original owner. Disconnecting also
             # releases any lease whose Inhibit reply never reached us.
@@ -93,12 +113,16 @@ async def hold_leases(reason):
                 if isinstance(result, Exception):
                     print(f"Keep Awake cleanup: {result}", file=sys.stderr)
         if disconnected is not None:
-            await asyncio.wait_for(asyncio.gather(disconnected, return_exceptions=True), TIMEOUT)
+            try:
+                await asyncio.wait_for(asyncio.gather(disconnected, return_exceptions=True), TIMEOUT)
+            except TimeoutError:
+                pass
 
 
 if __name__ == "__main__":
     try:
-        asyncio.run(hold_leases(sys.argv[1] if len(sys.argv) > 1 else "Keep Awake"))
+        reason = (sys.argv[1] if len(sys.argv) > 1 else "").strip() or "Keep Awake"
+        asyncio.run(hold_leases(reason))
     except Exception as error:
         print(f"Keep Awake: {error}", file=sys.stderr)
         sys.exit(1)

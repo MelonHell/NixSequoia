@@ -22,7 +22,8 @@ let
   shellConfig = "/etc/xdg/quickshell/sequoia-shell";
   qs = pkgs.runCommand "qs-with-tools" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; } ''
     makeWrapper ${pkgs.quickshell}/bin/qs "$out/bin/qs" \
-      --suffix PATH : ${lib.makeBinPath ([ pkgs.pipewire ] ++ helpers)}
+      --suffix PATH : ${lib.makeBinPath ([ pkgs.pipewire ] ++ helpers)} \
+      --prefix QML2_IMPORT_PATH : ${launcher}/lib/qt-6/qml:${material}/lib/qt-6/qml
   '';
   # The old id stays: kglobalaccel keeps the shortcut under it, and a new id would leave Meta bound to the stale entry.
   spotlightDesktopId = "org.melonhell.new-ui-spotlight.desktop";
@@ -80,7 +81,10 @@ in
   systemd.user.services.sequoia-shell-spotlight-shortcut = {
     description = "Migrate the initial Spotlight keyboard shortcut";
     partOf = [ "graphical-session.target" ];
-    after = [ "plasma-plasmashell.service" ];
+    after = [
+      "plasma-plasmashell.service"
+      "plasma-kglobalaccel.service"
+    ];
     wantedBy = [ "plasma-workspace-wayland.target" ];
     serviceConfig = {
       Type = "oneshot";

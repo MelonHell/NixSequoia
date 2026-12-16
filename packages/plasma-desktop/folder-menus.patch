@@ -61,14 +61,14 @@ index a702141..5455606 100644
  #include <Plasma/Corona>
  #include <PlasmaActivities/Consumer>
 
-@@ -1962,6 +1964,36 @@ void FolderModel::updateActions()
+@@ -1962,6 +1964,35 @@ void FolderModel::updateActions()
      }
  }
 
 +bool FolderModel::openDesktopMenu(QQuickItem *item, const QPointF &point)
 +{
 +    auto *desktop = m_applet ? m_applet->containment() : nullptr;
-+    if (!desktop || !item || !m_usedByContainment || !KAuthorized::authorize(QStringLiteral("action/kdesktop_rmb"))
++    if (!desktop || !desktop->corona() || !item || !m_usedByContainment || !KAuthorized::authorize(QStringLiteral("action/kdesktop_rmb"))
 +        || (desktop->corona()->immutability() != Plasma::Types::Mutable && !KAuthorized::authorizeAction(QStringLiteral("plasma/containment_actions")))) {
 +        return false;
 +    }
@@ -76,17 +76,16 @@ index a702141..5455606 100644
 +    if (!plugin || plugin->id() != QStringLiteral("org.kde.contextmenu") || plugin->containment() != desktop) {
 +        return false;
 +    }
-+    if (plugin->contextualActions().size() <= 1) {
-+        return false; // Let Plasma handle an empty menu or a single directly bound action.
-+    }
 +    Q_EMIT desktop->contextualActionsAboutToShow();
++    const auto actions = plugin->contextualActions();
++    if (actions.size() <= 1) return false; // Let Plasma handle an empty menu or a single directly bound action.
 +    auto *menu = new QMenu;
-+    menu->addActions(plugin->contextualActions());
++    menu->addActions(actions);
++    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
 +    if (!DesktopMenu::open(menu, item, item->mapToGlobal(point).toPoint())) {
 +        delete menu;
 +        return false;
 +    }
-+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
 +    return true;
 +}
 +

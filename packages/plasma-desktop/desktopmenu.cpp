@@ -1,6 +1,7 @@
 #include "desktopmenu.h"
 
 #include <QAction>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QFileInfo>
 #include <QMenu>
@@ -30,9 +31,15 @@ DesktopMenu::DesktopMenu(QMenu *root, QObject *parent)
 DesktopMenu::~DesktopMenu()
 {
     if (m_popup) {
-        delete m_popup.data(); // Destroy the controls while their QML engine is still alive.
-        if (m_root) // The desktop window can disappear with a menu still open.
-            Q_EMIT m_root->aboutToHide();
+        auto *popup = m_popup.data();
+        m_popup.clear();
+        delete popup; // Destroy the controls while their QML engine is still alive.
+        if (m_root) { // The desktop window can disappear with a menu still open.
+            auto *root = m_root.data();
+            m_root.clear();
+            root->removeEventFilter(this);
+            Q_EMIT root->aboutToHide();
+        }
     }
 }
 
@@ -49,6 +56,16 @@ bool DesktopMenu::open(QMenu *menu, QQuickItem *parent, const QPoint &globalPos)
     // The packaged entry is immutable. Develop against a fresh engine on each click.
     static QSharedPointer<DesktopMenuQml> cached;
     static QPointer<QQmlEngine> owner;
+    static bool quitHookInstalled = false;
+    if (!quitHookInstalled) {
+        if (auto *app = QCoreApplication::instance()) {
+            quitHookInstalled = true;
+            connect(app, &QCoreApplication::aboutToQuit, app, [] {
+                cached.clear();
+                owner.clear();
+            });
+        }
+    }
     auto *desktopEngine = qmlEngine(parent);
     QSharedPointer<DesktopMenuQml> qml;
     if (desktopEngine && path.startsWith(QStringLiteral("/nix/store/"))) {

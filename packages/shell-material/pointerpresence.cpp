@@ -8,6 +8,12 @@ PointerPresence::PointerPresence(QQuickItem *parent)
     : QQuickItem(parent)
 {
     connect(this, &QQuickItem::windowChanged, this, &PointerPresence::trackWindow);
+    connect(this, &QQuickItem::visibleChanged, this, [this] {
+        if (!isVisible()) setHovered(false);
+    });
+    connect(this, &QQuickItem::enabledChanged, this, [this] {
+        if (!isEnabled()) setHovered(false);
+    });
     trackWindow(window());
 }
 
@@ -27,7 +33,7 @@ bool PointerPresence::hovered() const
 
 void PointerPresence::retainHover()
 {
-    setHovered(m_window && m_window->isVisible());
+    setHovered(m_window && m_window->isVisible() && isVisible() && isEnabled());
 }
 
 void PointerPresence::trackWindow(QQuickWindow *window)
@@ -57,16 +63,26 @@ void PointerPresence::setHovered(bool hovered)
 
 bool PointerPresence::eventFilter(QObject *watched, QEvent *event)
 {
+    if (!isVisible() || !isEnabled()) {
+        setHovered(false);
+        return QQuickItem::eventFilter(watched, event);
+    }
     switch (event->type()) {
-    case QEvent::Enter:
-        setHovered(contains(mapFromScene(static_cast<QEnterEvent *>(event)->position())));
+    case QEvent::Enter: {
+        const auto *enter = static_cast<QEnterEvent *>(event);
+        if (!enter->pointingDevice()
+            || enter->pointingDevice()->pointerType() != QPointingDevice::PointerType::Finger) {
+            setHovered(contains(mapFromScene(enter->position())));
+        }
         break;
+    }
     case QEvent::MouseMove:
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:
     case QEvent::MouseButtonRelease: {
         const auto *mouse = static_cast<QMouseEvent *>(event);
-        if (mouse->pointingDevice()->pointerType() != QPointingDevice::PointerType::Finger) {
+        if (!mouse->pointingDevice()
+            || mouse->pointingDevice()->pointerType() != QPointingDevice::PointerType::Finger) {
             setHovered(contains(mapFromScene(mouse->position())));
         }
         break;

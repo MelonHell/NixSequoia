@@ -56,7 +56,10 @@ class Devices:
     async def call(self, destination, path, interface, member, signature="", body=None):
         request = Message(destination=destination, path=path, interface=interface,
                           member=member, signature=signature, body=body or [])
-        result = await self.bus.call(request)
+        try:
+            result = await asyncio.wait_for(self.bus.call(request), 30)
+        except TimeoutError:
+            raise DeviceError("failed", f"{interface}.{member} timed out")
         if result.message_type == MessageType.ERROR:
             name = result.error_name.rsplit(".", 1)[-1]
             if name in {"ServiceUnknown", "NameHasNoOwner", "UnknownObject", "UnknownMethod"}:
@@ -71,7 +74,8 @@ class Devices:
         if message.message_type != MessageType.SIGNAL:
             return
         if (message.sender == BUS and message.interface == BUS
-                and message.member == "NameOwnerChanged" and message.body[0] == UDISKS):
+                and message.member == "NameOwnerChanged" and message.signature == "sss"
+                and message.body[0] == UDISKS):
             self.owner = message.body[2]
             self.generation += 1
             self.identities.clear()
@@ -80,7 +84,8 @@ class Devices:
         elif message.sender == self.owner and message.path.startswith(ROOT):
             if message.interface == OBJECTS:
                 self.generation += 1
-            if message.interface == OBJECTS and message.member == "InterfacesRemoved":
+            if (message.interface == OBJECTS and message.member == "InterfacesRemoved"
+                    and message.signature == "oas"):
                 path, interfaces = message.body
                 if DRIVE in interfaces:
                     self.identities.pop(path, None)
@@ -113,13 +118,14 @@ class Devices:
         owner = self.owner
         if not owner:
             raise DeviceError("changed")
-        while True:
+        for _ in range(16):
             generation = self.generation
             objects, = await self.call(owner, ROOT, OBJECTS, "GetManagedObjects")
             if self.owner != owner:
                 raise DeviceError("changed")
             if self.generation == generation:
                 return owner, objects
+        raise DeviceError("changed")
 
     def identity(self, table, path, fingerprint):
         previous = table.get(path)
@@ -141,7 +147,7 @@ class Devices:
             fingerprint = (owner, properties.get("TimeDetected"), properties.get("TimeMediaDetected"))
             drives[path] = {
                 "id": self.identity(self.identities, path, fingerprint),
-                "label": " ".join(properties.get(part, "") for part in ("Vendor", "Model")).strip(),
+                "label": " ".join(part for part in (properties.get("Vendor", "").strip(), properties.get("Model", "").strip()) if part),
                 "volumes": [],
             }
         volumes = {}
@@ -238,7 +244,7 @@ class Devices:
                                                        or block.get("HintIgnore") or "/" in paths)):
                 raise DeviceError("busy")
             if paths:
-                mounted.append((max(location.count("/") for location in paths), path))
+                mounted.append((max(location.count("/") for location in paths), len(paths), path))
         return optical, power_off, mounted
 
     async def remove(self, drive_id):
@@ -248,11 +254,11 @@ class Devices:
             eject, power_off, mounted = self.removal_state(objects, drive)
             if not mounted:
                 break
-            paths = {path for _, path in mounted}
-            if remaining is not None and not paths < remaining:
+            total_mounts = sum(count for _, count, _ in mounted)
+            if remaining is not None and total_mounts >= remaining:
                 raise DeviceError("busy")
-            remaining = paths
-            _, path = max(mounted)
+            remaining = total_mounts
+            _, _, path = max(mounted)
             await self.call(owner, path, FILESYSTEM, "Unmount", "a{sv}", [{}])
         if eject:
             await self.call(owner, drive, DRIVE, "Eject", "a{sv}", [{}])
@@ -295,7 +301,7 @@ class Devices:
                 async for request in requests:
                     operation = request.get("operation")
                     drive_id = request.get("id")
-                    if operation in {"open", "remove"} and isinstance(drive_id, int):
+                    if operation in {"open", "remove"} and isinstance(drive_id, int) and not isinstance(drive_id, bool):
                         task = group.create_task(self.operate(operation, drive_id, request.get("volume")))
                         jobs.add(task)
                         task.add_done_callback(jobs.discard)

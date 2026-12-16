@@ -522,7 +522,6 @@ indicator.size=18
 inherits=GenericFrame
 frame=true
 frame.element=group
-text.shadow=0
 text.margin=0
 interior=true
 interior.element=common

@@ -17,6 +17,7 @@
 
 #include <cerrno>
 #include <csignal>
+#include <cstring>
 #include <memory>
 #include <unistd.h>
 
@@ -50,6 +51,10 @@ void startJob(KJob *job, const QString &target)
 struct ProcessHandle {
     explicit ProcessHandle(int pid) : fd(pidfd_open(pid, 0)) {}
     ~ProcessHandle() { if (fd >= 0) close(fd); }
+    ProcessHandle(const ProcessHandle &) = delete;
+    ProcessHandle &operator=(const ProcessHandle &) = delete;
+    ProcessHandle(ProcessHandle &&) = delete;
+    ProcessHandle &operator=(ProcessHandle &&) = delete;
 
     const int fd;
     bool signaled = false;
@@ -153,7 +158,7 @@ void ApplicationLauncher::forceQuitWindows(const QVariantList &windows)
             if (pidfd_send_signal(process->fd, SIGKILL, nullptr, 0) == 0 || errno == ESRCH) {
                 process->signaled = true;
             } else {
-                qWarning() << "Could not force quit window" << uuid << "with PID" << pid;
+                qWarning() << "Could not force quit window" << uuid << "with PID" << pid << ":" << strerror(errno);
             }
         });
     }

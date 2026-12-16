@@ -1,5 +1,6 @@
---- a/desktoppackage/contents/lockscreen/LockScreenUi.qml
-+++ b/desktoppackage/contents/lockscreen/LockScreenUi.qml
+diff -ruN a/desktoppackage/contents/lockscreen/LockScreenUi.qml b/desktoppackage/contents/lockscreen/LockScreenUi.qml
+--- a/desktoppackage/contents/lockscreen/LockScreenUi.qml	2026-11-10 10:28:26.000000000 +0300
++++ b/desktoppackage/contents/lockscreen/LockScreenUi.qml	2026-12-16 04:44:48.058411248 +0300
 @@ -16,6 +16,7 @@
  import org.kde.plasma.components as PlasmaComponents3
  import org.kde.plasma.private.accessibility
@@ -8,20 +9,19 @@
  import org.kde.plasma.workspace.keyboardlayout as Keyboards
  import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
  import org.kde.kirigami as Kirigami
-@@ -24,6 +25,8 @@
- 
+@@ -25,6 +26,8 @@
  import org.kde.plasma.private.sessions
  import org.kde.breeze.components
-+
-+import "session" as Sequoia
  
++import "session" as Sequoia
++
  Item {
      id: lockScreenUi
-@@ -51,7 +54,10 @@
-         lockScreenRoot.uiVisible = true
+ 
+@@ -52,6 +55,10 @@
      }
  
--    property string pendingPassword
+     property string pendingPassword
 +    // KScreenLocker's QQuickViews share a context. Capture this view's wallpaper
 +    // before the context property is updated for the next output.
 +    property Item screenBackdrop
@@ -29,7 +29,7 @@
  
      Kirigami.Theme.inherit: false
      Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
-@@ -62,12 +68,11 @@
+@@ -62,12 +69,11 @@
              if (kind != 0) { // if this is coming from the noninteractive authenticators
                  return;
              }
@@ -44,7 +44,7 @@
          }
  
          function onSucceeded() {
-@@ -130,17 +135,13 @@
+@@ -130,17 +136,13 @@
          }
      }
  
@@ -64,7 +64,7 @@
  
          x: parent.x
          y: parent.y
-@@ -236,13 +237,14 @@
+@@ -236,13 +238,14 @@
  
          WallpaperFader {
              anchors.fill: parent
@@ -80,7 +80,7 @@
          }
  
          DropShadow {
-@@ -264,13 +266,70 @@
+@@ -264,13 +267,70 @@
              }
          }
  
@@ -115,7 +115,7 @@
 +            powerLabel: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Power and session")
 +            onPowerRequested: button => {
 +                lockScreenRoot.uiVisible = true
-+                powerMenu.popup(button, button.width - powerMenu.width, button.height)
++                powerMenu.popup(button, button.width - (powerMenu.width > 0 ? powerMenu.width : powerMenu.implicitWidth), button.height)
 +            }
 +        }
 +
@@ -155,19 +155,10 @@
          }
  
          ListModel {
-@@ -287,15 +346,41 @@
+@@ -298,12 +358,51 @@
              }
          }
  
--        Connections {
--            target: authenticator
--            function onPamTimeoutChanged(): void {
--                if (!authenticator.pamTimeout && lockScreenUi.pendingPassword.length > 0) {
--                    authenticator.respond(lockScreenUi.pendingPassword);
--                    lockScreenUi.pendingPassword = "";
--                    mainBlock.enabled = true;
--                }
--            }
 +        Sequoia.SessionAvatar {
 +            id: identity
 +            readonly property string accountName: account.fullName || account.loginName
@@ -203,10 +194,11 @@
 +            screenHeight: lockScreenRoot.height
 +            // The compact field is centered, away from the controls in the corners.
 +            bottomEdge: lockScreenRoot.height - footer.anchors.margins
-         }
- 
++        }
++
          StackView {
-@@ -304,6 +389,8 @@
+             id: mainStack
+             anchors {
                  left: parent.left
                  right: parent.right
              }
@@ -215,31 +207,21 @@
              height: lockScreenRoot.height + Kirigami.Units.gridUnit * 3
              focus: true //StackView is an implicit focus scope, so we need to give this focus so the item inside will have it
  
-@@ -313,8 +400,9 @@
+@@ -313,8 +412,9 @@
              initialItem: MainBlock {
                  id: mainBlock
                  lockScreenUiVisible: lockScreenRoot.uiVisible
--
--                showUserList: userList.y + mainStack.y > 0
 +                passwordBackdrop: lockScreenUi.screenBackdrop
-+
+ 
+-                showUserList: userList.y + mainStack.y > 0
 +                showUserList: false
  
                  StackView.onStatusChanged: {
                      // prepare for presenting again to the user
-@@ -396,40 +484,11 @@
-                     return parts.join(" • ");
+@@ -405,31 +505,9 @@
+                     }
                  }
  
--                onPasswordResult: password => {
--                    if (authenticator.pamTimeout) {
--                        lockScreenUi.pendingPassword = password
--                        mainBlock.enabled = false
--                    } else {
--                        authenticator.respond(password)
--                    }
--                }
--
 -                actionItems: [
 -                    ActionButton {
 -                        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
@@ -265,15 +247,13 @@
 -                        visible: sessionManagement.canSwitchUser
 -                    }
 -                ]
-+                onPasswordResult: password => authenticator.respond(password)
-+
 +                actionItemsVisible: false
 +                // The shared session layout measures its first action item.
 +                actionItems: [Item {}]
  
                  Loader {
                      Layout.topMargin: Kirigami.Units.smallSpacing // some distance to the password field
-@@ -473,6 +532,7 @@
+@@ -473,6 +551,7 @@
  
                  focusPolicy: Qt.TabFocus
                  text: i18ndc("plasma_shell_org.kde.plasma.desktop", "Button to show/hide virtual keyboard", "Virtual Keyboard")
@@ -281,7 +261,7 @@
                  icon.name: Keyboards.KWinVirtualKeyboard.visible ? "input-keyboard-virtual-on" : "input-keyboard-virtual-off"
                  onClicked: {
                      if (Keyboards.KWinVirtualKeyboard.visible) {
-@@ -494,39 +554,10 @@
+@@ -494,39 +573,10 @@
                  }
              }
  
@@ -321,8 +301,9 @@
          }
      }
  }
---- a/desktoppackage/contents/lockscreen/MainBlock.qml
-+++ b/desktoppackage/contents/lockscreen/MainBlock.qml
+diff -ruN a/desktoppackage/contents/lockscreen/MainBlock.qml b/desktoppackage/contents/lockscreen/MainBlock.qml
+--- a/desktoppackage/contents/lockscreen/MainBlock.qml	2026-11-10 10:28:26.000000000 +0300
++++ b/desktoppackage/contents/lockscreen/MainBlock.qml	2026-12-16 04:44:47.341762491 +0300
 @@ -15,6 +15,7 @@
  import org.kde.kscreenlocker as ScreenLocker
  

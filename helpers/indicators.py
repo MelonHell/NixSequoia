@@ -1,8 +1,9 @@
-"""Forward Unity LauncherEntry badges and progress from the session bus to QML."""
+"""Forward Unity LauncherEntry badges, progress, and urgency from the session bus to QML."""
 
 import asyncio
 import json
 import math
+import sys
 from urllib.parse import unquote
 
 from dbus_next import Message, MessageType
@@ -13,11 +14,31 @@ async def main():
     bus = await MessageBus().connect()
     entries = {}
     loop = asyncio.get_running_loop()
+    stopped = asyncio.Event()
     flush_timer = None
     last_sent = None
     interface = "com.canonical.Unity.LauncherEntry"
-    signatures = {"count": {"n", "q", "i", "u", "x", "t"}, "count-visible": {"b"},
-                  "progress": {"d"}, "progress-visible": {"b"}}
+    signatures = {
+        "count": {"n", "q", "i", "u", "x", "t"},
+        "count-visible": {"b"},
+        "progress": {"d"},
+        "progress-visible": {"b"},
+        "urgent": {"b"},
+    }
+
+    class ParentWatch(asyncio.Protocol):
+        def eof_received(self):
+            stopped.set()
+            return False
+
+        def connection_lost(self, exc):
+            stopped.set()
+
+    stdin_transport = None
+    try:
+        stdin_transport, _ = await loop.connect_read_pipe(ParentWatch, sys.stdin)
+    except (OSError, ValueError):
+        pass
 
     def handle(message):
         nonlocal flush_timer
@@ -35,7 +56,10 @@ async def main():
             }
             if not app or not update:
                 return
-            entries.setdefault((message.sender, app), {}).update(update)
+            key = (message.sender, app)
+            props = entries.pop(key, {})
+            props.update(update)
+            entries[key] = props
         elif (message.sender == "org.freedesktop.DBus" and message.interface == "org.freedesktop.DBus"
               and message.member == "NameOwnerChanged" and message.signature == "sss"):
             name, old, new = message.body
@@ -61,19 +85,33 @@ async def main():
             merged.setdefault(app, {}).update(props)
         if merged != last_sent:
             last_sent = merged
-            print(json.dumps(merged), flush=True)
+            try:
+                print(json.dumps(merged), flush=True)
+            except BrokenPipeError:
+                stopped.set()
 
     bus.add_message_handler(handle)
-    for rule in [
-        f"type='signal',interface='{interface}',member='Update'",
-        "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged'",
-    ]:
-        reply = await bus.call(Message(destination="org.freedesktop.DBus", path="/org/freedesktop/DBus",
-                                       interface="org.freedesktop.DBus", member="AddMatch",
-                                       signature="s", body=[rule]))
-        if reply.message_type == MessageType.ERROR:
-            raise RuntimeError(reply.body)
-    await bus.wait_for_disconnect()
+    disconnected = asyncio.create_task(bus.wait_for_disconnect())
+    disconnected.add_done_callback(lambda _: stopped.set())
+    try:
+        for rule in [
+            f"type='signal',interface='{interface}',member='Update'",
+            "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged'",
+        ]:
+            reply = await bus.call(Message(destination="org.freedesktop.DBus", path="/org/freedesktop/DBus",
+                                           interface="org.freedesktop.DBus", member="AddMatch",
+                                           signature="s", body=[rule]))
+            if reply.message_type == MessageType.ERROR:
+                raise RuntimeError(reply.body)
+        await stopped.wait()
+    finally:
+        if flush_timer is not None:
+            flush_timer.cancel()
+        if stdin_transport is not None:
+            stdin_transport.close()
+        if bus.connected:
+            bus.disconnect()
+        await asyncio.gather(disconnected, return_exceptions=True)
 
 
 if __name__ == "__main__":

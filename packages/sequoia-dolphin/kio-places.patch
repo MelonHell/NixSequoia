@@ -4,7 +4,7 @@
  #include <QDir>
  #include <QKeyEvent>
  #include <QLibraryInfo>
-+#include <QCache>
++#include <QPixmapCache>
 +#include <QDockWidget>
  #include <QMenu>
  #include <QMetaMethod>
@@ -102,20 +102,20 @@
 +    }
 +
 +    // Use the rendered source key so theme changes and device overlays cannot reuse a stale tint.
-+    static QCache<QString, QPixmap> cache(1024 * 1024);
-+    const QString key = QStringLiteral("%1:%2:%3:%4:%5")
++    // QPixmapCache is cleared automatically before ~QGuiApplication().
++    const QString key = QStringLiteral("sequoia-places:%1:%2:%3:%4:%5")
 +                            .arg(source.cacheKey())
 +                            .arg(color.rgba())
 +                            .arg(palette.cacheKey())
 +                            .arg(mode)
 +                            .arg(dpr, 0, 'g', 17);
-+    if (const auto *cached = cache.object(key)) {
-+        return *cached;
++    QPixmap cached;
++    if (QPixmapCache::find(key, &cached)) {
++        return cached;
 +    }
 +
 +    const QPixmap tinted = tintPlacesPixmap(source, color);
-+    const qsizetype bytes = (qint64(source.width()) * source.height() * source.depth() + 7) / 8;
-+    cache.insert(key, new QPixmap(tinted), bytes);
++    QPixmapCache::insert(key, tinted);
 +    return tinted;
 +}
 +

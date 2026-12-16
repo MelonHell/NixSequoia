@@ -178,7 +178,7 @@
 +                }
 +                powerVisible: sddm.canHibernate || sddm.canSuspend || sddm.canReboot || sddm.canPowerOff
 +                powerLabel: i18ndc("plasma-desktop-sddm-theme", "@action:button", "Power")
-+                onPowerRequested: button => powerMenu.popup(button, button.width - powerMenu.width, button.height)
++                onPowerRequested: button => powerMenu.popup(button, button.width - (powerMenu.width > 0 ? powerMenu.width : powerMenu.implicitWidth), button.height)
 +            }
 +
 +            KeyboardButton {
@@ -655,10 +655,10 @@
 +        }
 +
 +        Binding {
-+            target: root.userList.currentItem
-+            property: "opacity"
 +            when: root.compact && !!root.userList.currentItem
-+            value: 0
++            root.userList.currentItem.opacity: 0
++            root.userList.currentItem.visible: false
++            root.userList.currentItem.enabled: false
 +        }
 +
 +        Sequoia.SessionPasswordSurface {
@@ -702,7 +702,8 @@
  
          PlasmaExtras.PasswordField {
              id: passwordBox
-             font.pointSize: fontSize + 1
+-            font.pointSize: fontSize + 1
++            font.pointSize: root.compact ? -1 : fontSize + 1
              Layout.fillWidth: true
 -
 -            placeholderText: i18ndc("plasma-desktop-sddm-theme",  "@info:placeholder in textfield", "Password")

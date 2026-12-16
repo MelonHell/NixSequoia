@@ -5,7 +5,7 @@ import sys
 import time
 from collections import Counter, OrderedDict
 
-from dbus_next import Message, MessageType, RequestNameReply, Variant
+from dbus_next import DBusError, Message, MessageType, RequestNameReply, Variant
 from dbus_next.aio import MessageBus
 
 from bus_commands import run_commands
@@ -14,9 +14,12 @@ INTERFACE = "com.canonical.dbusmenu"
 DBUS = ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus")
 PROPERTIES = ["label", "type", "visible", "enabled", "children-display",
               "toggle-type", "toggle-state", "shortcut"]
+CALL_TIMEOUT = 5
 
 
-def unpack(layout):
+def unpack(layout, depth=0):
+    if depth > 32:
+        raise ValueError("Menu nesting too deep")
     key, variants, children = layout
     props = {k: v.value for k, v in variants.items()}
     label = props.get("label", "").replace("__", "\0").replace("_", "").replace("\0", "_")
@@ -26,20 +29,26 @@ def unpack(layout):
         "submenu": props.get("children-display") == "submenu" or bool(children),
         "checkable": bool(props.get("toggle-type")), "checked": props.get("toggle-state") == 1,
         "shortcut": ", ".join("+".join(seq) for seq in props.get("shortcut", [])),
-        "children": [unpack(child.value) for child in children],
+        "children": [unpack(child.value, depth + 1) for child in children],
     }
 
 
 async def call(bus, endpoint, member, signature="", body=None):
-    reply = await bus.call(Message(destination=endpoint[0], path=endpoint[1],
-                                   interface=endpoint[2], member=member,
-                                   signature=signature, body=body or []))
+    try:
+        message = Message(destination=endpoint[0], path=endpoint[1],
+                          interface=endpoint[2], member=member,
+                          signature=signature, body=body or [])
+        reply = await asyncio.wait_for(bus.call(message), CALL_TIMEOUT)
+    except (TimeoutError, DBusError, ValueError, TypeError) as error:
+        raise RuntimeError(str(error)) from error
     if reply.message_type == MessageType.ERROR:
         raise RuntimeError(reply.error_name)
     return reply.body
 
 
 async def watch_menu(bus, service, path, version, commands, headings):
+    if not isinstance(service, str) or not isinstance(path, str) or not path.startswith("/"):
+        return
     try:
         owner, = await call(bus, DBUS, "GetNameOwner", "s", [service])
     except RuntimeError:
@@ -59,8 +68,15 @@ async def watch_menu(bus, service, path, version, commands, headings):
             commands.put_nowait(("refresh", 0))
 
     def changed(msg):
-        if not (msg.message_type == MessageType.SIGNAL and msg.sender == owner
-                and msg.path == path and msg.interface == INTERFACE):
+        if msg.message_type != MessageType.SIGNAL:
+            return
+        if (msg.sender == DBUS[0] and msg.interface == DBUS[2]
+                and msg.member == "NameOwnerChanged" and msg.signature == "sss"):
+            name, old_owner, new_owner = msg.body
+            if name == owner and old_owner == owner and not new_owner:
+                commands.put_nowait(("owner_lost", 0))
+            return
+        if not (msg.sender == owner and msg.path == path and msg.interface == INTERFACE):
             return
         if msg.member == "LayoutUpdated" and msg.signature == "ui":
             _, parent = msg.body
@@ -117,6 +133,9 @@ async def watch_menu(bus, service, path, version, commands, headings):
         menus = branch(0)
         for key in cached.keys() - found:
             del cached[key]
+        for key in list(opened):
+            if key not in found:
+                del opened[key]
         if 0 in cached:
             # Only display data can survive a watch. Branches and action IDs are validated on the new watch.
             headings[address] = [{**row, "enabled": False, "children": []} for row in cached[0]]
@@ -134,7 +153,13 @@ async def watch_menu(bus, service, path, version, commands, headings):
         publish()
         while True:
             op, key = await commands.get()
-            if op == "refresh":
+            if op == "owner_lost":
+                cached.clear()
+                opened.clear()
+                headings.pop(address, None)
+                print(json.dumps({"version": version, "ready": False, "menus": []}), flush=True)
+                return
+            elif op == "refresh":
                 refresh_pending = False
                 layout, layout_updates = layout_updates, set()
                 props, property_updates = property_updates, set()
@@ -157,7 +182,7 @@ async def watch_menu(bus, service, path, version, commands, headings):
                 else:
                     opened.pop(key, None)
             elif op == "click":
-                if refresh_pending or not any(
+                if not any(
                     row["id"] == key and row["visible"] and row["enabled"] and not row["submenu"]
                     for branch in cached.values() for row in branch
                 ):
@@ -179,24 +204,30 @@ async def handle_commands(bus, requests):
         print(f"appmenu: could not acquire org.kde.kappmenuview ({reply.name})",
               file=sys.stderr, flush=True)
     await call(bus, DBUS, "AddMatch", "s", [f"type='signal',interface='{INTERFACE}'"])
+    await call(bus, DBUS, "AddMatch", "s", [f"type='signal',sender='{DBUS[0]}',interface='{DBUS[2]}',member='NameOwnerChanged'"])
 
     headings = OrderedDict()
     async with asyncio.TaskGroup() as group:
         watcher = None
         version = None
         async for cmd in requests:
-            if cmd["op"] == "watch":
+            op = cmd.get("op")
+            if op == "watch":
                 # A stalled exporter must not hold the next window's menu or receive its actions.
                 if watcher is not None:
                     watcher.cancel()
                     watcher = None
-                version = cmd["version"]
-                if cmd["service"] and cmd["path"]:
+                version = cmd.get("version")
+                service = cmd.get("service")
+                path = cmd.get("path")
+                if service and path:
                     commands = asyncio.Queue()
                     watcher = group.create_task(
-                        watch_menu(bus, cmd["service"], cmd["path"], version, commands, headings))
-            elif watcher is not None and not watcher.done() and cmd["version"] == version:
-                commands.put_nowait((cmd["op"], cmd["id"]))
+                        watch_menu(bus, service, path, version, commands, headings))
+            elif (watcher is not None and not watcher.done() and cmd.get("version") == version
+                  and op in ("open", "close", "click") and isinstance(cmd.get("id"), int)
+                  and not isinstance(cmd.get("id"), bool)):
+                commands.put_nowait((op, cmd["id"]))
         if watcher is not None:
             watcher.cancel()
 

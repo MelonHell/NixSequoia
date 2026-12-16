@@ -70,7 +70,10 @@ def patch_omni(path, stylesheets, icons):
                 contents = original.read(entry)
                 if entry.filename in rules:
                     contents += b"\n" + rules[entry.filename]
-                patched.writestr(entry, contents)
+                clean = zipfile.ZipInfo(entry.filename, date_time=entry.date_time)
+                clean.compress_type = entry.compress_type
+                clean.external_attr = entry.external_attr
+                patched.writestr(clean, contents)
             for entry, contents in icons.items():
                 patched.writestr(zipfile.ZipInfo(entry), contents)
     output.replace(path)

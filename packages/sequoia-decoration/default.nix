@@ -2,6 +2,7 @@
   callPackage,
   kdePackages,
   lib,
+  qt6,
   appearance ? import ../../appearance.nix { inherit lib; },
   replaceVars,
 }:
@@ -28,6 +29,7 @@ kdePackages.breeze.overrideAttrs (old: {
     "-F0"
   ];
   patches = (old.patches or [ ]) ++ [ decorationPatch ];
+  buildInputs = (old.buildInputs or [ ]) ++ [ qt6.qtsvg ];
   cmakeFlags =
     builtins.filter (flag: !(lib.hasPrefix "-DQt5" flag || lib.hasPrefix "-DKF5" flag)) old.cmakeFlags
     ++ [
