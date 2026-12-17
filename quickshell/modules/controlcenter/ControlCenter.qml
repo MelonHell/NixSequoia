@@ -99,6 +99,7 @@ StatusPopover {
         ShellText {
             role: ShellText.Section
             text: center.page === "sound" ? I18n.strings.controlCenterSound
+                : center.page === "focus" ? I18n.strings.focusMode
                 : center.page === "bluetooth" ? I18n.strings.bluetooth
                 : center.page === "wifi" ? I18n.strings.wifi : I18n.strings.network
         }
@@ -109,6 +110,7 @@ StatusPopover {
         sourceComponent: center.page === "wifi" ? wifiPage
             : center.page === "network" ? networkPage
             : center.page === "bluetooth" ? bluetoothPage
+            : center.page === "focus" ? focusPage
             : center.page === "sound" ? soundPage : overviewPage
     }
 
@@ -121,6 +123,7 @@ StatusPopover {
         }
     }
     Component { id: bluetoothPage; BluetoothPage { onDismissRequested: center.close() } }
+    Component { id: focusPage; FocusPage { onDismissRequested: center.close() } }
     Component { id: soundPage; SoundPage {} }
 
     Component {
@@ -153,9 +156,21 @@ StatusPopover {
                 Layout.fillWidth: true
                 Tile {
                     text: I18n.strings.focusMode
-                    detail: NotificationService.quiet ? I18n.strings.quietHour : I18n.strings.offState
-                    engaged: NotificationService.quiet
-                    onClicked: NotificationService.toggleQuiet()
+                    detail: {
+                        if (NotificationService.quiet) {
+                            if (NotificationService.quietMode === "indefinite") return I18n.strings.quietUntilOff
+                            const until = NotificationService.quietUntil
+                            if (until && !isNaN(until.getTime())) {
+                                const loc = Qt.locale(I18n.language)
+                                return I18n.strings.quietUntilTime.arg(until.toLocaleTimeString(loc, loc.timeFormat(Locale.ShortFormat)))
+                            }
+                            return I18n.strings.onState
+                        }
+                        return NotificationService.dnd ? I18n.strings.onState : I18n.strings.offState
+                    }
+                    engaged: NotificationService.dnd
+                    opensPage: true
+                    onClicked: center.page = "focus"
                 }
                 Tile {
                     text: I18n.strings.keepAwake

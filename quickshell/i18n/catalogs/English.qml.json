@@ -176,6 +176,13 @@
   "changeWallpaper": "Change Wallpaper…",
   "focusMode": "Do Not Disturb",
   "quietHour": "For one hour",
+  "quietUntilOff": "Until turned off",
+  "quietUntilTime": "Until %1",
+  "quietUntilTomorrow": "Until tomorrow morning",
+  "notificationSettings": "Notification Settings…",
+  "muteNotificationSource": "Mute notifications from %1",
+  "unmuteNotificationSource": "Unmute notifications from %1",
+  "criticalNotification": "Urgent",
   "brightness": "Brightness",
   "previousTrack": "Previous track",
   "nextTrack": "Next track",
@@ -194,5 +201,5 @@
   "replyNotification": "Reply",
   "replyNotificationPlaceholder": "Type a reply…",
   "sendNotificationReply": "Send",
-  "clockCalendarHint": "Right-click to open Calendar"
+  "clockCalendarHint": "Right-click to open Calendar, middle-click to toggle Do Not Disturb"
 }

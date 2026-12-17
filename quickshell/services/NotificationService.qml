@@ -11,7 +11,9 @@ Singleton {
     // Cards read it so that "today" turns into a date after midnight.
     readonly property SystemClock clock: SystemClock { precision: SystemClock.Minutes }
     readonly property alias quiet: inhibition.quiet
-    // Do-not-disturb from any source: the hour set in the shell, an application, a fullscreen window or mirrored screens.
+    readonly property alias quietMode: inhibition.mode
+    readonly property alias quietUntil: inhibition.until
+    // Do-not-disturb from any source: manual shell setting, an application, a fullscreen window or mirrored screens.
     readonly property bool dnd: quiet || settings.notificationsInhibitedByApplication
         || (settings.inhibitNotificationsWhenFullscreen && settings.fullscreenFocused)
         || (settings.inhibitNotificationsWhenScreensMirrored && settings.screensMirrored)
@@ -65,6 +67,8 @@ Singleton {
     QtObject {
         id: inhibition
         property bool quiet: false
+        property string mode: ""
+        property var until: null
     }
 
     QtObject {
@@ -134,12 +138,19 @@ Singleton {
         if (!settings || !inhibition)
             return
 
-        const remaining = (settings.notificationsInhibitedUntil?.getTime() ?? 0) - Date.now()
+        const untilDate = settings.notificationsInhibitedUntil
+        const untilMs = untilDate?.getTime() ?? 0
+        const remaining = untilMs - Date.now()
         const manual = remaining > 0
         deadline.stop()
         if (manual) {
             deadline.interval = Math.min(Math.ceil(remaining), 2147483647)
             deadline.start()
+            inhibition.until = untilDate
+            inhibition.mode = remaining > 30 * 24 * 60 * 60 * 1000 ? "indefinite" : "timed"
+        } else {
+            inhibition.until = null
+            inhibition.mode = ""
         }
         inhibition.quiet = manual
     }
@@ -191,10 +202,69 @@ Singleton {
             expirePopup(popups.index(row, 0))
     }
 
-    function toggleQuiet() {
-        settings.notificationsInhibitedUntil = quiet ? undefined : new Date(Date.now() + 60 * 60 * 1000)
+    function setQuietUntil(date) {
+        settings.notificationsInhibitedUntil = date
         settings.save()
         refreshInhibition()
+    }
+
+    function setQuietOff() {
+        setQuietUntil(undefined)
+    }
+
+    function setQuietIndefinite() {
+        setQuietUntil(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000))
+    }
+
+    function setQuietForHours(hours: real) {
+        setQuietUntil(new Date(Date.now() + Math.max(1, hours) * 60 * 60 * 1000))
+    }
+
+    function setQuietUntilTomorrow() {
+        const now = new Date()
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0, 0)
+        if (target.getTime() <= now.getTime())
+            target.setDate(target.getDate() + 1)
+        setQuietUntil(target)
+    }
+
+    function toggleQuiet() {
+        if (quiet) setQuietOff()
+        else setQuietIndefinite()
+    }
+
+    function canConfigureSource(desktopEntry, notifyRcName): bool {
+        return Boolean(desktopEntry || notifyRcName)
+    }
+
+    function isSourceMuted(desktopEntry, notifyRcName): bool {
+        if (desktopEntry)
+            return !(settings.applicationBehavior(desktopEntry) & Notifications.Settings.ShowPopups)
+        if (notifyRcName)
+            return !(settings.serviceBehavior(notifyRcName) & Notifications.Settings.ShowPopups)
+        return false
+    }
+
+    function toggleSourceMuted(desktopEntry, notifyRcName): void {
+        if (desktopEntry) {
+            const current = settings.applicationBehavior(desktopEntry)
+            const next = (current & Notifications.Settings.ShowPopups)
+                ? (current & ~Notifications.Settings.ShowPopups)
+                : (current | Notifications.Settings.ShowPopups)
+            settings.setApplicationBehavior(desktopEntry, next)
+            settings.save()
+        } else if (notifyRcName) {
+            const current = settings.serviceBehavior(notifyRcName)
+            const next = (current & Notifications.Settings.ShowPopups)
+                ? (current & ~Notifications.Settings.ShowPopups)
+                : (current | Notifications.Settings.ShowPopups)
+            settings.setServiceBehavior(notifyRcName, next)
+            settings.save()
+        }
+    }
+
+    function openNotificationSettings(): void {
+        SystemStatus.settings("kcm_notifications")
     }
 
     function indexForNotification(feed: Notifications.Notifications, row: int, notificationId: var): var {

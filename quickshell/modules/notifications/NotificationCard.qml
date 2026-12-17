@@ -18,10 +18,15 @@ FocusScope {
     property bool showSource: true
     signal expandGroup()
 
-    readonly property bool hovered: pointer.hovered || replying
+    readonly property bool hovered: pointer.hovered || replying || sourceMenu.visible
     readonly property bool replying: replyTarget !== null && canReply
+    readonly property bool critical: entry?.urgency === KDE.Notifications.CriticalUrgency
     readonly property string sourceName: entry?.applicationName || entry?.desktopEntry || I18n.strings.unknownNotificationSource
+    readonly property string sourceDesktopEntry: entry?.desktopEntry || ""
+    readonly property string sourceNotifyRc: entry?.notifyRcName || ""
+    readonly property bool canConfigureSource: NotificationService.canConfigureSource(sourceDesktopEntry, sourceNotifyRc)
     readonly property string sourceIcon: entry?.applicationIconName || entry?.iconName || "dialog-information"
+    readonly property bool hasAttachment: stackCount < 2 && attachmentProbe.valid
     readonly property string summary: entry?.summary || ""
     readonly property string body: plainBody(entry?.body || "")
     readonly property var timestamp: entry?.updated?.getTime() ? entry.updated : entry?.created
@@ -172,12 +177,52 @@ FocusScope {
         }
     }
 
+    Kirigami.Icon {
+        id: attachmentProbe
+        width: 1
+        height: 1
+        opacity: 0
+        source: card.entry?.image ?? ""
+        roundToIconSize: false
+    }
+
     HoverHandler { id: pointer }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: {
+            sourceMenu.sourceMuted = NotificationService.isSourceMuted(card.sourceDesktopEntry, card.sourceNotifyRc)
+            sourceMenu.popup()
+        }
+    }
+    ShellMenu {
+        id: sourceMenu
+        property bool sourceMuted: false
+        ShellMenuItem {
+            visible: card.canConfigureSource
+            height: visible ? implicitHeight : 0
+            text: sourceMenu.sourceMuted
+                ? I18n.strings.unmuteNotificationSource.arg(card.sourceName)
+                : I18n.strings.muteNotificationSource.arg(card.sourceName)
+            onTriggered: NotificationService.toggleSourceMuted(card.sourceDesktopEntry, card.sourceNotifyRc)
+        }
+        ShellMenuSeparator {
+            visible: card.canConfigureSource
+            height: visible ? implicitHeight : 0
+        }
+        ShellMenuItem {
+            text: I18n.strings.notificationSettings
+            onTriggered: {
+                if (NotificationCenterState.activeCenter) NotificationCenterState.activeCenter.close()
+                NotificationService.openNotificationSettings()
+            }
+        }
+    }
     NotificationSurface {
         anchors.fill: parent
         popupOnly: !card.popup
         hovered: pointer.hovered
         keyboardFocus: activation.visualFocus
+        critical: card.critical
     }
 
     Controls.AbstractButton {
@@ -214,8 +259,8 @@ FocusScope {
                 Layout.minimumHeight: 40
                 Layout.maximumHeight: 40
                 Layout.preferredHeight: 40
-                source: card.entry?.image ?? card.sourceIcon
-                fallback: card.sourceIcon
+                source: card.sourceIcon
+                fallback: "dialog-information"
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -224,18 +269,28 @@ FocusScope {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: card.showSource
-                    spacing: 8
+                    visible: card.showSource || card.critical
+                    spacing: 6
+                    Rectangle {
+                        visible: card.critical
+                        width: 7
+                        height: 7
+                        radius: height / 2
+                        color: Theme.palette.system.red
+                    }
                     ShellText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: card.entry?.originName ? card.sourceName + " · " + card.entry.originName : card.sourceName
-                        color: Theme.palette.text.secondaryLabel
+                        text: card.showSource
+                            ? (card.entry?.originName ? card.sourceName + " · " + card.entry.originName : card.sourceName)
+                            : I18n.strings.criticalNotification
+                        color: card.critical ? Theme.palette.system.red : Theme.palette.text.secondaryLabel
+                        font.weight: card.critical ? Theme.type.weight.semibold : Font.Normal
                         role: ShellText.Caption
                         elide: Text.ElideRight
                     }
                     ShellText {
-                        visible: !!text
+                        visible: card.showSource && !!text
                         text: card.formattedTime
                         color: Theme.palette.text.secondaryLabel
                         role: ShellText.Caption
@@ -272,6 +327,26 @@ FocusScope {
                     maximumLineCount: card.expanded ? 2147483647 : 2
                     elide: card.expanded ? Text.ElideNone : Text.ElideRight
                 }
+            }
+        }
+
+        Rectangle {
+            id: imageFrame
+            Layout.fillWidth: true
+            Layout.leftMargin: 48
+            Layout.preferredHeight: visible ? 140 : 0
+            visible: card.hasAttachment
+            radius: Theme.radius.field
+            color: Theme.palette.surface.secondary
+            border.color: Theme.palette.state.border
+            clip: true
+
+            Kirigami.Icon {
+                anchors.fill: parent
+                anchors.margins: 2
+                source: card.entry?.image ?? ""
+                roundToIconSize: false
+                smooth: true
             }
         }
 

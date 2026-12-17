@@ -176,6 +176,13 @@
   "changeWallpaper": "Изменить обои…",
   "focusMode": "Не беспокоить",
   "quietHour": "На один час",
+  "quietUntilOff": "Пока не выключено",
+  "quietUntilTime": "До %1",
+  "quietUntilTomorrow": "До завтрашнего утра",
+  "notificationSettings": "Настройки уведомлений…",
+  "muteNotificationSource": "Отключить уведомления от «%1»",
+  "unmuteNotificationSource": "Включить уведомления от «%1»",
+  "criticalNotification": "Важно",
   "brightness": "Яркость",
   "previousTrack": "Предыдущая дорожка",
   "nextTrack": "Следующая дорожка",
@@ -194,5 +201,5 @@
   "replyNotification": "Ответить",
   "replyNotificationPlaceholder": "Введите ответ…",
   "sendNotificationReply": "Отправить",
-  "clockCalendarHint": "Правый клик открывает календарь"
+  "clockCalendarHint": "Правый клик открывает календарь, средний — режим «Не беспокоить»"
 }

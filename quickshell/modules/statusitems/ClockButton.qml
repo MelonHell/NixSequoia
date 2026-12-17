@@ -18,9 +18,30 @@ PopoverButton {
     readonly property var language: Qt.locale(I18n.language)
     text: language.toString(currentTime, "ddd d MMM") + "  "
         + language.toString(currentTime, language.timeFormat(Locale.ShortFormat))
-    Accessible.name: text + ", " + I18n.strings.notificationCenter
+    Accessible.name: text + ", " + (NotificationService.dnd ? I18n.strings.focusMode + ", " : "") + I18n.strings.notificationCenter
     Accessible.description: I18n.strings.clockCalendarHint
     selected: notificationCenter.visible || calendar.visible
+    contentItem: Item {
+        implicitWidth: (NotificationService.dnd ? dndSymbol.width + Theme.space.xs : 0) + clockLabel.implicitWidth
+        StatusSymbol {
+            id: dndSymbol
+            visible: NotificationService.dnd
+            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+            symbol: "moon"
+            scale: 0.78
+            opacity: 0.78
+        }
+        Text {
+            id: clockLabel
+            x: NotificationService.dnd ? dndSymbol.width + Theme.space.xs : 0
+            y: Theme.menuBarBaseline - baselineOffset
+            text: clockButton.text
+            textFormat: Text.PlainText
+            font: clockButton.font
+            color: Theme.palette.text.label
+            opacity: NotificationService.dnd ? 0.72 : 1
+        }
+    }
     Connections {
         target: SystemState
         function onWallClockChanged() { clockButton.wallClockRevision++ }
@@ -59,9 +80,10 @@ PopoverButton {
     }
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.RightButton | (notificationCenter.visible || calendar.visible ? Qt.LeftButton : Qt.NoButton)
+        acceptedButtons: Qt.RightButton | Qt.MiddleButton | (notificationCenter.visible || calendar.visible ? Qt.LeftButton : Qt.NoButton)
         onPressed: mouse => {
             if (mouse.button === Qt.RightButton) clockButton.toggleCalendar(mouse.source === Qt.MouseEventNotSynthesized)
+            else if (mouse.button === Qt.MiddleButton) NotificationService.toggleQuiet()
         }
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton) clockButton.toggleNotifications(mouse.source === Qt.MouseEventNotSynthesized)

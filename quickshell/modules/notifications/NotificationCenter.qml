@@ -45,7 +45,7 @@ StatusPopover {
 
     contentItem: FocusScope {
         id: body
-        readonly property int maxListHeight: Math.max(1, height - clearAll.implicitHeight - 11)
+        readonly property int maxListHeight: Math.max(1, height - footer.implicitHeight - 11)
 
         MouseArea {
             anchors.fill: parent
@@ -99,6 +99,24 @@ StatusPopover {
                             onClicked: center.setGroupExpanded(historyRow.index, false)
                         }
                         CapsuleButton {
+                            id: muteGroup
+                            readonly property string desktopEntry: historyRow.model?.desktopEntry || ""
+                            readonly property string notifyRc: historyRow.model?.notifyRcName || ""
+                            readonly property string sourceLabel: historyRow.model?.applicationName || desktopEntry || I18n.strings.unknownNotificationSource
+                            property bool muted: NotificationService.isSourceMuted(desktopEntry, notifyRc)
+                            visible: NotificationService.canConfigureSource(desktopEntry, notifyRc)
+                            round: true
+                            symbol: "bellOff"
+                            Accessible.name: muted
+                                ? I18n.strings.unmuteNotificationSource.arg(sourceLabel)
+                                : I18n.strings.muteNotificationSource.arg(sourceLabel)
+                            ShellToolTip { visible: muteGroup.hovered; text: muteGroup.Accessible.name }
+                            onClicked: {
+                                NotificationService.toggleSourceMuted(desktopEntry, notifyRc)
+                                muted = NotificationService.isSourceMuted(desktopEntry, notifyRc)
+                            }
+                        }
+                        CapsuleButton {
                             id: clearGroup
                             round: true
                             symbol: "close"
@@ -150,6 +168,7 @@ StatusPopover {
         }
 
         NotificationSurface {
+            id: emptyCard
             visible: !center.hasHistory
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Theme.metrics.notificationSideInset; rightMargin: Theme.metrics.notificationSideInset; topMargin: 4 }
             height: 68
@@ -162,16 +181,42 @@ StatusPopover {
             }
         }
 
-        CapsuleButton {
-            id: clearAll
-            anchors { top: history.bottom; topMargin: 3; horizontalCenter: parent.horizontalCenter }
-            visible: center.hasHistory
-            text: I18n.strings.clearAllNotifications
-            onClicked: NotificationService.clearHistory()
-            background: NotificationSurface {
-                radius: height / 2
-                hovered: clearAll.hovered || clearAll.down
-                keyboardFocus: clearAll.visualFocus
+        RowLayout {
+            id: footer
+            anchors {
+                top: center.hasHistory ? history.bottom : emptyCard.bottom
+                topMargin: center.hasHistory ? 3 : 7
+                horizontalCenter: parent.horizontalCenter
+            }
+            spacing: 6
+
+            CapsuleButton {
+                id: clearAll
+                visible: center.hasHistory
+                text: I18n.strings.clearAllNotifications
+                onClicked: NotificationService.clearHistory()
+                background: NotificationSurface {
+                    radius: height / 2
+                    hovered: clearAll.hovered || clearAll.down
+                    keyboardFocus: clearAll.visualFocus
+                }
+            }
+
+            CapsuleButton {
+                id: settingsButton
+                round: true
+                symbol: "settings"
+                Accessible.name: I18n.strings.notificationSettings
+                ShellToolTip { visible: settingsButton.hovered; text: settingsButton.Accessible.name }
+                onClicked: {
+                    center.close()
+                    NotificationService.openNotificationSettings()
+                }
+                background: NotificationSurface {
+                    radius: height / 2
+                    hovered: settingsButton.hovered || settingsButton.down
+                    keyboardFocus: settingsButton.visualFocus
+                }
             }
         }
     }
