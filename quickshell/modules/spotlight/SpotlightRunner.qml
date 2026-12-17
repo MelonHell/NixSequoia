@@ -3,6 +3,7 @@ import QtQml.Models
 import Quickshell
 import org.kde.plasma.private.kicker as Kicker
 import qs.design
+import qs.i18n
 
 Scope {
     id: search
@@ -83,11 +84,13 @@ Scope {
                 const url = String(model.url || "")
                 const file = search.kind === "file"
                 if (!title || (file && !url.startsWith("file:///"))) return null
+                const calcSubtitle = [runner.query, I18n.strings.spotlightCopyHint].filter(Boolean).join(" · ")
                 return {
                     id: file ? "file:" + url : "calculation:" + runner.query,
                     kind: search.kind,
                     title,
-                    subtitle: model.description || (file ? "" : runner.query),
+                    subtitle: file ? (model.description || "") : calcSubtitle,
+                    fileUrl: file ? url : "",
                     icon: model.decoration || (file ? "text-x-generic" : "accessories-calculator")
                 }
             }

@@ -2,6 +2,7 @@ module qs.services
 singleton ApplicationMenu 1.0 ApplicationMenu.qml
 singleton AudioService 1.0 AudioService.qml
 singleton CaptureActivity 1.0 CaptureActivity.qml
+singleton ClipboardService 1.0 ClipboardService.qml
 singleton BluetoothService 1.0 BluetoothService.qml
 singleton DockFolders 1.0 DockFolders.qml
 EdgeAutoHide 1.0 EdgeAutoHide.qml

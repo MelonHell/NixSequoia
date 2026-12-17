@@ -39,17 +39,21 @@ ShellRoot {
     IpcHandler {
         target: "spotlight"
 
-        function toggleApps(): void {
+        function toggleMode(requestedMode: string): void {
             if (spotlight.visible) {
-                if (spotlight.mode === "apps") spotlight.close()
-                else shell.openSpotlight(spotlight.screen, "apps")
+                if (spotlight.mode === requestedMode) spotlight.close()
+                else shell.openSpotlight(spotlight.screen, requestedMode)
                 return
             }
 
             const outputs = ScreenService.connectedScreens
             const last = outputs.find(output => output.name === shell.lastSpotlightOutput)
-            shell.openSpotlight(ScreenService.activeScreen ?? last ?? outputs[0] ?? null, "apps")
+            shell.openSpotlight(ScreenService.activeScreen ?? last ?? outputs[0] ?? null, requestedMode)
         }
+
+        function toggleApps(): void { toggleMode("apps") }
+        function toggleSearch(): void { toggleMode("search") }
+        function toggleClipboard(): void { toggleMode("clipboard") }
     }
 
     Variants {

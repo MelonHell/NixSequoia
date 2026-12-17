@@ -11,8 +11,10 @@ ShellWindow {
     property ShellScreen targetScreen
     property string mode: "search"
     readonly property bool applicationsOnly: mode === "apps"
+    readonly property bool clipboardMode: mode === "clipboard"
     readonly property bool searching: search.text.trim().length > 0
     readonly property bool browsing: applicationsOnly && !searching
+    readonly property bool showingList: clipboardMode || searching
     property point lastPointer
     property bool pointerSeen: false
     property bool selectionMoved: false
@@ -48,6 +50,8 @@ ShellWindow {
     function reset() {
         pointerSeen = false
         pinMenu.close()
+        finder.selectedCategory = "all"
+        if (clipboardMode) ClipboardService.refresh()
         search.clear()
         resetResults()
         search.forceActiveFocus()
@@ -55,8 +59,24 @@ ShellWindow {
 
     function showMode(nextMode: string) {
         mode = nextMode
+        if (nextMode === "clipboard") ClipboardService.refresh()
         resetResults()
         search.forceActiveFocus()
+    }
+
+    function categoryLabel(id: string): string {
+        switch (id) {
+        case "all": return I18n.strings.categoryAll
+        case "internet": return I18n.strings.categoryInternet
+        case "development": return I18n.strings.categoryDevelopment
+        case "media": return I18n.strings.categoryMedia
+        case "graphics": return I18n.strings.categoryGraphics
+        case "office": return I18n.strings.categoryOffice
+        case "games": return I18n.strings.categoryGames
+        case "system": return I18n.strings.categorySystem
+        case "utilities": return I18n.strings.categoryUtilities
+        default: return id
+        }
     }
 
     // Enter works at once in both modes: the first entry is selected.
@@ -103,14 +123,16 @@ ShellWindow {
 
     function activate(entry: var) {
         if (!entry) return
-        const entries = browsing ? finder.applications : finder.results
+        const entries = browsing ? finder.filteredApplications : finder.results
         const current = entries.find(result => result.id === entry.id)
         if (current && finder.activate(current)) close()
     }
 
     function showPinMenu(entry: var, position: point) {
-        if (!entry?.desktopId) return
-        pinMenu.desktopId = entry.desktopId
+        if (!entry?.desktopId && !entry?.fileUrl) return
+        pinMenu.desktopId = entry.desktopId || ""
+        pinMenu.fileUrl = entry.fileUrl || ""
+        pinMenu.fileEntry = entry.fileUrl ? entry : null
         pinMenu.popup(sheet, position.x, position.y)
     }
 
@@ -138,7 +160,7 @@ ShellWindow {
         id: finder
         query: search.text
         active: spotlight.visible
-        applicationsOnly: spotlight.applicationsOnly
+        mode: spotlight.mode
     }
 
 
@@ -197,16 +219,17 @@ ShellWindow {
         readonly property int appColumns: Math.max(1, Math.floor((width - 2 * inset) / 92))
         readonly property int appCellHeight: 82
         readonly property int resultRowHeight: 47
-        readonly property int headerHeight: modes.y + modes.height + 8
+        readonly property bool showCategories: spotlight.browsing && finder.availableCategories.length > 1
+        readonly property int headerHeight: (showCategories ? categoryBar.y + categoryBar.height : modes.y + modes.height) + 8
         readonly property int maxBodyHeight: 4 * appCellHeight
         readonly property int emptyBodyHeight: 88
         // Size the sheet from the data before either view lays out its delegates.
         readonly property int bodyHeight: {
             if (spotlight.browsing) {
-                const rows = Math.ceil(finder.applications.length / appColumns)
+                const rows = Math.ceil(finder.filteredApplications.length / appColumns)
                 return Math.max(emptyBodyHeight, Math.min(maxBodyHeight, rows * appCellHeight))
             }
-            if (!spotlight.searching) return 0
+            if (!spotlight.showingList) return 0
             const count = finder.results.length
             return count ? Math.min(maxBodyHeight, count * resultRowHeight) : emptyBodyHeight
         }
@@ -231,10 +254,34 @@ ShellWindow {
             height: 54
             leftPadding: 31
             verticalAlignment: TextInput.AlignVCenter
-            placeholderText: spotlight.applicationsOnly ? I18n.strings.searchApplications : I18n.strings.spotlightPlaceholder
+            placeholderText: spotlight.applicationsOnly ? I18n.strings.searchApplications
+                : spotlight.clipboardMode ? I18n.strings.searchClipboard
+                : I18n.strings.spotlightPlaceholder
             Accessible.name: placeholderText
             onTextChanged: Qt.callLater(spotlight.resetResults)
             onAccepted: spotlight.activate((spotlight.browsing ? apps : results).currentItem?.modelData)
+            Keys.onReturnPressed: event => {
+                if ((event.modifiers & Qt.ShiftModifier) && !spotlight.browsing) {
+                    const item = results.currentItem?.modelData
+                    if (item?.fileUrl && finder.revealFile(item.fileUrl)) {
+                        spotlight.close()
+                        event.accepted = true
+                        return
+                    }
+                }
+                event.accepted = false
+            }
+            Keys.onEnterPressed: event => {
+                if ((event.modifiers & Qt.ShiftModifier) && !spotlight.browsing) {
+                    const item = results.currentItem?.modelData
+                    if (item?.fileUrl && finder.revealFile(item.fileUrl)) {
+                        spotlight.close()
+                        event.accepted = true
+                        return
+                    }
+                }
+                event.accepted = false
+            }
             // Keys instead of a Shortcut: an input method that is composing keeps its Escape.
             Keys.onEscapePressed: event => {
                 event.accepted = !inputMethodComposing && !pinMenu.visible
@@ -263,7 +310,8 @@ ShellWindow {
             Repeater {
                 model: [
                     { mode: "search", text: I18n.strings.search },
-                    { mode: "apps", text: I18n.strings.applications }
+                    { mode: "apps", text: I18n.strings.applications },
+                    { mode: "clipboard", text: I18n.strings.spotlightClipboard }
                 ]
                 delegate: ShellButton {
                     id: modeButton
@@ -281,6 +329,48 @@ ShellWindow {
                     height: 24
                     font: Theme.fontOf(Theme.type.supporting, Theme.type.weight.medium)
                     fill: checked ? Theme.palette.selection.inactiveBackground : "transparent"
+                }
+            }
+        }
+
+        CapsuleButton {
+            visible: spotlight.clipboardMode && ClipboardService.items.length > 0
+            anchors { right: search.right; verticalCenter: modes.verticalCenter }
+            text: I18n.strings.clearClipboardHistory
+            onClicked: ClipboardService.clear()
+        }
+
+        Flickable {
+            id: categoryBar
+            visible: sheet.showCategories
+            anchors { left: search.left; right: search.right; top: modes.bottom; topMargin: 6 }
+            height: visible ? 24 : 0
+            contentWidth: categoryRow.implicitWidth
+            contentHeight: height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Row {
+                id: categoryRow
+                spacing: 4
+                Repeater {
+                    model: finder.availableCategories
+                    delegate: ShellButton {
+                        required property string modelData
+                        text: spotlight.categoryLabel(modelData)
+                        checkable: true
+                        checked: finder.selectedCategory === modelData
+                        focusPolicy: Qt.NoFocus
+                        leftPadding: 9
+                        rightPadding: 9
+                        height: 22
+                        font: Theme.fontOf(Theme.type.caption, Theme.type.weight.medium)
+                        fill: checked ? Theme.palette.control.accentFill : "transparent"
+                        onClicked: {
+                            finder.selectedCategory = modelData
+                            spotlight.resetResults()
+                            search.forceActiveFocus()
+                        }
+                    }
                 }
             }
         }
@@ -308,7 +398,7 @@ ShellWindow {
             currentIndex: -1
             model: ScriptModel {
                 objectProp: "id"
-                values: spotlight.visible && spotlight.browsing ? finder.applications : []
+                values: spotlight.visible && spotlight.browsing ? finder.filteredApplications : []
             }
             onCountChanged: if (count > 0 && currentIndex < 0) currentIndex = 0
             HoverHandler { id: appHover }
@@ -328,13 +418,13 @@ ShellWindow {
             id: results
             objectName: "spotlightResults"
             anchors.fill: apps
-            visible: spotlight.searching
+            visible: spotlight.showingList
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
             model: ScriptModel {
                 objectProp: "id"
-                values: spotlight.visible && spotlight.searching ? finder.results : []
+                values: spotlight.visible && spotlight.showingList ? finder.results : []
                 onValuesChanged: {
                     if (!spotlight.selectionMoved && results.count > 0) {
                         results.currentIndex = 0
@@ -356,8 +446,9 @@ ShellWindow {
 
         ShellText {
             anchors.centerIn: apps
-            visible: (spotlight.browsing && apps.count === 0) || (spotlight.searching && results.count === 0)
+            visible: (spotlight.browsing && apps.count === 0) || (spotlight.showingList && results.count === 0)
             text: spotlight.browsing ? I18n.strings.spotlightNoApplications
+                : spotlight.clipboardMode ? (ClipboardService.available ? I18n.strings.clipboardEmpty : I18n.strings.clipboardUnavailable)
                 : finder.searching ? I18n.strings.spotlightSearching
                 : !finder.fileIndexingDisabled || spotlight.applicationsOnly ? I18n.strings.noResults
                 : I18n.strings.spotlightFilesUnavailable
@@ -367,11 +458,15 @@ ShellWindow {
         ShellMenu {
             id: pinMenu
             property string desktopId
-            readonly property string pinnedUrl: TaskService.launcherFor(desktopId) || ""
+            property string fileUrl
+            property var fileEntry: null
+            readonly property string pinnedUrl: desktopId ? (TaskService.launcherFor(desktopId) || "") : ""
             popupType: Controls.Popup.Item
             blurred: false
             onClosed: if (spotlight.visible) search.forceActiveFocus()
             ShellMenuItem {
+                visible: pinMenu.desktopId !== ""
+                height: visible ? implicitHeight : 0
                 text: pinMenu.pinnedUrl !== "" ? I18n.strings.unpin : I18n.strings.pin
                 onTriggered: {
                     if (pinMenu.pinnedUrl !== "")
@@ -379,6 +474,20 @@ ShellWindow {
                     else
                         TaskService.pin(pinMenu.desktopId)
                 }
+            }
+            ShellMenuItem {
+                visible: pinMenu.fileUrl !== ""
+                height: visible ? implicitHeight : 0
+                text: I18n.strings.showInDolphin
+                onTriggered: {
+                    if (finder.revealFile(pinMenu.fileUrl)) spotlight.close()
+                }
+            }
+            ShellMenuItem {
+                visible: pinMenu.fileUrl !== "" && !!pinMenu.fileEntry
+                height: visible ? implicitHeight : 0
+                text: I18n.strings.openFile
+                onTriggered: spotlight.activate(pinMenu.fileEntry)
             }
         }
     }

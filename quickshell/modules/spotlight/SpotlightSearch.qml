@@ -2,18 +2,39 @@ import QtQuick
 import Sequoia.Launcher
 import Quickshell
 import Quickshell.Io
+import org.kde.plasma.private.sessions
 import org.kde.taskmanager as TaskManager
+import qs.i18n
 import qs.services
 
 Scope {
     id: search
     property string query: ""
     property bool active: true
-    property bool applicationsOnly: false
+    property string mode: "search"
+    property string selectedCategory: "all"
 
+    readonly property bool applicationsOnly: mode === "apps"
+    readonly property bool clipboardMode: mode === "clipboard"
     readonly property string trimmedQuery: active ? query.trim() : ""
-    readonly property string spotlightQuery: applicationsOnly ? "" : trimmedQuery
-    readonly property bool searching: calculator.searching || files.searching
+    readonly property string spotlightQuery: mode === "search" ? trimmedQuery : ""
+    readonly property bool searching: mode === "search" && (calculator.searching || files.searching)
+
+    function appCategory(categories): string {
+        const list = Array.isArray(categories) ? categories : []
+        const has = names => list.some(c => names.includes(c))
+        if (has(["Network", "WebBrowser", "Email", "InstantMessaging", "Chat", "FileTransfer"])) return "internet"
+        if (has(["Development", "IDE", "WebDevelopment", "Debugger"])) return "development"
+        if (has(["AudioVideo", "Audio", "Video", "Player", "Music", "Recorder"])) return "media"
+        if (has(["Graphics", "2DGraphics", "3DGraphics", "Photography", "RasterGraphics", "VectorGraphics"])) return "graphics"
+        if (has(["Office", "WordProcessor", "Spreadsheet", "Presentation", "Education", "Science", "Publishing"])) return "office"
+        if (has(["Game"])) return "games"
+        if (has(["System", "Settings", "PackageManager", "Monitor", "TerminalEmulator", "HardwareSettings"])) return "system"
+        return "utilities"
+    }
+
+    readonly property var categoryOrder: ["all", "internet", "development", "media", "graphics", "office", "games", "system", "utilities"]
+
     readonly property var applications: !active ? [] : DesktopEntries.applications.values
         .filter(app => !app.noDisplay)
         .map(app => ({
@@ -23,10 +44,157 @@ Scope {
             subtitle: app.genericName || app.comment,
             icon: app.icon || "application-x-executable",
             desktopId: app.id,
+            category: appCategory(app.categories),
             keywords: [...app.keywords, app.genericName, app.comment, app.id]
         }))
         .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-    readonly property var results: rankedResults()
+
+    readonly property var availableCategories: {
+        const present = new Set(applications.map(app => app.category))
+        return categoryOrder.filter(cat => cat === "all" || present.has(cat))
+    }
+
+    readonly property var filteredApplications: selectedCategory === "all"
+        ? applications
+        : applications.filter(app => app.category === selectedCategory)
+
+    SessionManagement { id: session }
+
+    readonly property var systemCommands: {
+        const list = []
+        if (session.canSuspend) {
+            list.push({
+                id: "command:sleep",
+                kind: "command",
+                action: "sleep",
+                title: I18n.strings.sleep,
+                subtitle: I18n.strings.spotlightCommand,
+                icon: "system-suspend",
+                keywords: ["sleep", "suspend", "сон", "режим сна", "усыпить"]
+            })
+        }
+        if (session.canLock) {
+            list.push({
+                id: "command:lock",
+                kind: "command",
+                action: "lock",
+                title: I18n.strings.lockScreen,
+                subtitle: I18n.strings.spotlightCommand,
+                icon: "system-lock-screen",
+                keywords: ["lock", "screen", "блокировка", "заблокировать"]
+            })
+        }
+        if (session.canReboot) {
+            list.push({
+                id: "command:restart",
+                kind: "command",
+                action: "restart",
+                title: I18n.strings.restart.replace(/…$/, ""),
+                subtitle: I18n.strings.spotlightCommand,
+                icon: "system-reboot",
+                keywords: ["restart", "reboot", "перезагрузка", "перезагрузить"]
+            })
+        }
+        if (session.canShutdown) {
+            list.push({
+                id: "command:shutdown",
+                kind: "command",
+                action: "shutdown",
+                title: I18n.strings.shutDown.replace(/…$/, ""),
+                subtitle: I18n.strings.spotlightCommand,
+                icon: "system-shutdown",
+                keywords: ["shutdown", "shut down", "power off", "выключить", "выключение"]
+            })
+        }
+        if (session.canLogout) {
+            list.push({
+                id: "command:logout",
+                kind: "command",
+                action: "logout",
+                title: I18n.strings.logOut.replace(/…$/, ""),
+                subtitle: I18n.strings.spotlightCommand,
+                icon: "system-log-out",
+                keywords: ["logout", "log out", "sign out", "выйти", "завершить сеанс"]
+            })
+        }
+        list.push({
+            id: "command:dnd",
+            kind: "command",
+            action: "toggleDnd",
+            title: I18n.strings.focusMode,
+            subtitle: NotificationService.dnd ? I18n.strings.onState : I18n.strings.offState,
+            icon: "notifications-disabled",
+            keywords: ["dnd", "do not disturb", "focus", "quiet", "не беспокоить", "тихий"]
+        })
+        if (HardwareControls.nightLightAvailable) {
+            list.push({
+                id: "command:nightlight",
+                kind: "command",
+                action: "toggleNightLight",
+                title: I18n.strings.nightLight,
+                subtitle: HardwareControls.nightLightEnabled ? I18n.strings.onState : I18n.strings.offState,
+                icon: "preferences-desktop-display-nightcolor",
+                keywords: ["night light", "night shift", "warm", "ночной свет"]
+            })
+        }
+        const settingsEntries = [
+            { kcm: "kcm_kscreen", title: I18n.strings.displaySettings, icon: "preferences-desktop-display", keywords: ["display", "monitor", "screen", "resolution", "дисплей", "монитор", "экран"] },
+            { kcm: "kcm_pulseaudio", title: I18n.strings.soundSettings, icon: "audio-volume-high", keywords: ["sound", "audio", "volume", "microphone", "звук", "аудио", "громкость"] },
+            { kcm: "kcm_networkmanagement", title: I18n.strings.networkSettings, icon: "preferences-system-network", keywords: ["network", "wifi", "wi-fi", "ethernet", "vpn", "сеть", "вайфай"] },
+            { kcm: "kcm_bluetooth", title: I18n.strings.bluetoothSettings, icon: "preferences-system-bluetooth", keywords: ["bluetooth", "блютуз"] },
+            { kcm: "kcm_notifications", title: I18n.strings.notificationSettings, icon: "preferences-desktop-notification", keywords: ["notifications", "уведомления"] },
+            { kcm: "kcm_powerdevilprofilesconfig", title: I18n.strings.powerSettings, icon: "preferences-system-power-management", keywords: ["power", "battery", "energy", "питание", "батарея", "энергосбережение"] },
+            { kcm: "kcm_nightlight", title: I18n.strings.nightLightSettings, icon: "preferences-desktop-display-nightcolor", keywords: ["night light", "color temperature", "ночной свет"] },
+            { kcm: "kcm_keyboard", title: I18n.strings.keyboardSettings, icon: "preferences-desktop-keyboard", keywords: ["keyboard", "layout", "клавиатура", "раскладка"] },
+            { kcm: "kcm_wallpaper", title: I18n.strings.changeWallpaper, icon: "preferences-desktop-wallpaper", keywords: ["wallpaper", "background", "обои", "фон"] }
+        ]
+        for (const item of settingsEntries) {
+            list.push({
+                id: "setting:" + item.kcm,
+                kind: "setting",
+                kcm: item.kcm,
+                title: item.title.replace(/…$/, ""),
+                subtitle: I18n.strings.spotlightSetting,
+                icon: item.icon,
+                keywords: item.keywords
+            })
+        }
+        return list
+    }
+
+    readonly property var clipboardResults: {
+        if (!active || !clipboardMode) return []
+        const all = (ClipboardService.items || []).map((item, idx) => ({
+            id: "clipboard:" + idx + ":" + item.preview,
+            kind: "clipboard",
+            title: item.preview,
+            subtitle: item.lineCount > 1
+                ? I18n.strings.clipboardLinesHint.arg(item.lineCount)
+                : I18n.strings.spotlightCopyHint,
+            fullText: item.text,
+            icon: "edit-paste"
+        }))
+        if (!trimmedQuery) return all
+        const term = trimmedQuery.toLocaleLowerCase().replace(/\s+/g, " ")
+        const words = term.split(" ")
+        const alternate = otherLayout(term)
+        const terms = [{text: term, words}]
+        if (alternate !== term) terms.push({text: alternate, words: alternate.split(" ")})
+        const ranked = []
+        for (const item of all) {
+            const hay = item.fullText.toLocaleLowerCase()
+            const score = bestScore(terms, (text, parts) => {
+                if (hay.includes(text)) return 80
+                if (parts.every(word => hay.includes(word))) return 60
+                return 0
+            })
+            if (score > 0) ranked.push({ result: item, score })
+        }
+        ranked.sort((a, b) => b.score - a.score)
+        return ranked.map(entry => entry.result)
+    }
+
+    readonly property var results: clipboardMode ? clipboardResults : rankedResults()
 
     property var windows: []
     readonly property var windowRoles: {
@@ -105,7 +273,14 @@ Scope {
                 || (metadata && parts.every(word => metadata.includes(word) || title.includes(word)) ? 48 : 0))
             if (score) ranked.push({ result: app, score })
         }
-        if (!applicationsOnly) {
+        if (mode === "search") {
+            for (const cmd of systemCommands) {
+                const metadata = term.length >= 2 ? cmd.keywords.join(" ").toLocaleLowerCase() : ""
+                const title = cmd.title.toLocaleLowerCase()
+                const score = bestScore(terms, (text, parts) => titleScore(cmd.title, text, parts)
+                    || (metadata && parts.every(word => metadata.includes(word) || title.includes(word)) ? 54 : 0))
+                if (score) ranked.push({ result: cmd, score: score - 4 })
+            }
             for (const window of windows) {
                 const score = bestScore(terms, (text, parts) => titleScore(window.title, text, parts)
                     || (titleScore(window.subtitle, text, parts) ? 56 : 0))
@@ -164,6 +339,14 @@ Scope {
         function onLayoutChanged() { Qt.callLater(search.refreshWindows) }
     }
 
+    function revealFile(fileUrl: string): bool {
+        if (!fileUrl) return false
+        const localPath = decodeURIComponent(fileUrl.replace(/^file:\/\//, ""))
+        if (!localPath) return false
+        ApplicationLauncher.run("dolphin", ["--select", localPath])
+        return true
+    }
+
     function activate(result): bool {
         switch (result?.kind) {
         case "application":
@@ -179,6 +362,23 @@ Scope {
         case "calculation":
             Quickshell.clipboardText = result.title
             return true
+        case "clipboard":
+            ClipboardService.select(result.fullText || result.title)
+            return true
+        case "setting":
+            SystemStatus.settings(result.kcm)
+            return true
+        case "command":
+            switch (result.action) {
+            case "sleep": session.suspend(); return true
+            case "lock": session.lock(); return true
+            case "restart": session.requestReboot(SessionManagement.ForcePrompt); return true
+            case "shutdown": session.requestShutdown(SessionManagement.ForcePrompt); return true
+            case "logout": session.requestLogout(SessionManagement.ForcePrompt); return true
+            case "toggleDnd": NotificationService.toggleQuiet(); return true
+            case "toggleNightLight": HardwareControls.setNightLight(!HardwareControls.nightLightEnabled); return true
+            default: return false
+            }
         }
         return false
     }

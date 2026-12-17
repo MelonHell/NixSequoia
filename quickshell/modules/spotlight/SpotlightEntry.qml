@@ -21,6 +21,9 @@ Controls.ItemDelegate {
         case "window": return I18n.strings.spotlightWindow
         case "file": return I18n.strings.spotlightFile
         case "calculation": return I18n.strings.spotlightCalculation
+        case "command": return I18n.strings.spotlightCommand
+        case "setting": return I18n.strings.spotlightSetting
+        case "clipboard": return I18n.strings.spotlightClipboard
         default: return ""
         }
     }
@@ -95,7 +98,7 @@ Controls.ItemDelegate {
     }
 
     TapHandler {
-        enabled: !!entry.modelData.desktopId
+        enabled: !!entry.modelData.desktopId || !!entry.modelData.fileUrl
         acceptedButtons: Qt.RightButton
         onTapped: point => entry.pinRequested(point.position)
     }

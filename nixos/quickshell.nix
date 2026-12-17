@@ -13,6 +13,7 @@ let
   material = pkgs.callPackage ../packages/shell-material { };
   helpers = [
     (shellHelper "shell-appmenu" "appmenu.py")
+    (shellHelper "shell-clipboard" "clipboard.py")
     (shellHelper "shell-keep-awake" "keep-awake.py")
     (shellHelper "shell-removable-devices" "removable-devices.py")
     (shellHelper "shell-system-controls" "system-controls.py")
