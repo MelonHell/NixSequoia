@@ -26,7 +26,17 @@ FocusScope {
     readonly property string sourceNotifyRc: entry?.notifyRcName || ""
     readonly property bool canConfigureSource: NotificationService.canConfigureSource(sourceDesktopEntry, sourceNotifyRc)
     readonly property string sourceIcon: entry?.applicationIconName || entry?.iconName || "dialog-information"
-    readonly property bool hasAttachment: stackCount < 2 && attachmentProbe.valid
+    readonly property string attachmentImageUrl: {
+        const urls = entry?.urls
+        if (!urls || !urls.length) return ""
+        for (let i = 0; i < urls.length; i++) {
+            const value = String(urls[i] || "")
+            if (value.startsWith("file://") && /\.(png|jpe?g|webp|gif|bmp|avif)(\?.*)?$/i.test(value))
+                return value
+        }
+        return ""
+    }
+    readonly property bool hasAttachment: stackCount < 2 && attachmentImageUrl.length > 0 && attachmentPreview.status !== Image.Error
     readonly property string summary: entry?.summary || ""
     readonly property string body: plainBody(entry?.body || "")
     readonly property var timestamp: entry?.updated?.getTime() ? entry.updated : entry?.created
@@ -177,15 +187,6 @@ FocusScope {
         }
     }
 
-    Kirigami.Icon {
-        id: attachmentProbe
-        width: 1
-        height: 1
-        opacity: 0
-        source: card.entry?.image ?? ""
-        roundToIconSize: false
-    }
-
     HoverHandler { id: pointer }
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -259,8 +260,8 @@ FocusScope {
                 Layout.minimumHeight: 40
                 Layout.maximumHeight: 40
                 Layout.preferredHeight: 40
-                source: card.sourceIcon
-                fallback: "dialog-information"
+                source: card.entry?.image ?? card.sourceIcon
+                fallback: card.sourceIcon
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -341,11 +342,13 @@ FocusScope {
             border.color: Theme.palette.state.border
             clip: true
 
-            Kirigami.Icon {
+            Image {
+                id: attachmentPreview
                 anchors.fill: parent
                 anchors.margins: 2
-                source: card.entry?.image ?? ""
-                roundToIconSize: false
+                source: card.attachmentImageUrl
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
                 smooth: true
             }
         }
