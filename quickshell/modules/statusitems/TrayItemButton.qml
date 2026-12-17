@@ -10,6 +10,7 @@ StatusButton {
     property TrayMenu contextMenu
     signal menuRequested()
     signal itemActivated()
+    signal hideToggleRequested()
     readonly property string tooltipDescription: {
         const description = modelData?.tooltipDescription?.trim() ?? ""
         return description === text ? "" : description
@@ -51,7 +52,8 @@ StatusButton {
         acceptedButtons: Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                button.showMenu()
+                if (mouse.modifiers & Qt.ShiftModifier) button.hideToggleRequested()
+                else button.showMenu()
             } else {
                 button.modelData?.secondaryActivate()
                 button.itemActivated()

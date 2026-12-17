@@ -7,6 +7,7 @@ singleton DockFolders 1.0 DockFolders.qml
 EdgeAutoHide 1.0 EdgeAutoHide.qml
 singleton FileOperations 1.0 FileOperations.qml
 FolderContents 1.0 FolderContents.qml
+singleton HardwareControls 1.0 HardwareControls.qml
 singleton KeepAwake 1.0 KeepAwake.qml
 singleton NetworkStatus 1.0 NetworkStatus.qml
 singleton NotificationService 1.0 NotificationService.qml

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 import qs.design
 import qs.i18n
 import qs.services
@@ -14,7 +15,7 @@ StatusPopover {
     anchorItem: opener
     scrollable: true
     preferredWidth: 320
-    maxContentHeight: 440
+    maxContentHeight: 520
     suppressEscape: page === "wifi" && !!NetworkStatus.passwordNetwork
     property StatusPopoverAnchor pendingAnchor: null
     property string pendingPage: ""
@@ -100,6 +101,8 @@ StatusPopover {
             role: ShellText.Section
             text: center.page === "sound" ? I18n.strings.controlCenterSound
                 : center.page === "focus" ? I18n.strings.focusMode
+                : center.page === "nightlight" ? I18n.strings.nightLight
+                : center.page === "power" ? I18n.strings.powerProfile
                 : center.page === "bluetooth" ? I18n.strings.bluetooth
                 : center.page === "wifi" ? I18n.strings.wifi : I18n.strings.network
         }
@@ -111,6 +114,8 @@ StatusPopover {
             : center.page === "network" ? networkPage
             : center.page === "bluetooth" ? bluetoothPage
             : center.page === "focus" ? focusPage
+            : center.page === "nightlight" ? nightLightPage
+            : center.page === "power" ? powerProfilePage
             : center.page === "sound" ? soundPage : overviewPage
     }
 
@@ -124,6 +129,8 @@ StatusPopover {
     }
     Component { id: bluetoothPage; BluetoothPage { onDismissRequested: center.close() } }
     Component { id: focusPage; FocusPage { onDismissRequested: center.close() } }
+    Component { id: nightLightPage; NightLightPage { onDismissRequested: center.close() } }
+    Component { id: powerProfilePage; PowerProfilePage { onDismissRequested: center.close() } }
     Component { id: soundPage; SoundPage {} }
 
     Component {
@@ -182,6 +189,31 @@ StatusPopover {
                     onClicked: KeepAwake.toggle(I18n.strings.keepAwake)
                 }
             }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: HardwareControls.nightLightAvailable || HardwareControls.powerProfilesAvailable
+                Tile {
+                    visible: HardwareControls.nightLightAvailable
+                    text: I18n.strings.nightLight
+                    detail: HardwareControls.nightLightEnabled
+                        ? I18n.strings.temperatureKelvin.arg(HardwareControls.nightLightCurrentTemperature)
+                        : I18n.strings.offState
+                    engaged: HardwareControls.nightLightEnabled
+                    opensPage: true
+                    onClicked: center.page = "nightlight"
+                }
+                Tile {
+                    visible: HardwareControls.powerProfilesAvailable
+                    text: I18n.strings.powerProfile
+                    detail: HardwareControls.powerProfile === "power-saver" ? I18n.strings.powerProfileSaver
+                        : HardwareControls.powerProfile === "performance" ? I18n.strings.powerProfilePerformance
+                        : HardwareControls.powerProfile === "balanced" ? I18n.strings.powerProfileBalanced
+                        : HardwareControls.powerProfile
+                    engaged: HardwareControls.powerProfile === "performance" || HardwareControls.powerProfile === "power-saver"
+                    opensPage: true
+                    onClicked: center.page = "power"
+                }
+            }
             Repeater {
                 id: outputs
                 model: SystemStatus.brightness.displays
@@ -198,6 +230,15 @@ StatusPopover {
                     onMoved: value => SystemStatus.setBrightness(displayName, Math.round(value))
                 }
             }
+            LevelSlider {
+                visible: HardwareControls.kbdBacklightAvailable && HardwareControls.kbdBacklightMax > 0
+                Layout.fillWidth: true
+                title: I18n.strings.keyboardBacklight
+                maximum: Math.max(1, HardwareControls.kbdBacklightMax)
+                stepSize: 1
+                value: HardwareControls.kbdBacklightBrightness
+                onMoved: value => HardwareControls.setKbdBacklight(Math.round(value))
+            }
             VolumeControl { Layout.fillWidth: true }
             Tile {
                 text: I18n.strings.controlCenterSound
@@ -205,19 +246,9 @@ StatusPopover {
                 opensPage: true
                 onClicked: center.page = "sound"
             }
-            ColumnLayout {
-                visible: !!SystemStatus.player
+            MediaPlayerCard {
                 Layout.fillWidth: true
-                ShellText {
-                    Layout.fillWidth: true
-                    text: [SystemStatus.player?.trackTitle, SystemStatus.player?.trackArtist].filter(Boolean).join(" · ") || SystemStatus.player?.identity || ""
-                    elide: Text.ElideRight
-                }
-                RowLayout {
-                    CapsuleButton { round: true; symbol: "mediaPrevious"; Accessible.name: I18n.strings.previousTrack; enabled: !!SystemStatus.player?.canGoPrevious; onClicked: SystemStatus.player.previous() }
-                    CapsuleButton { round: true; symbol: SystemStatus.player?.isPlaying ? "mediaPause" : "mediaPlay"; Accessible.name: I18n.strings.playPause; enabled: !!SystemStatus.player?.canTogglePlaying; onClicked: SystemStatus.player.togglePlaying() }
-                    CapsuleButton { round: true; symbol: "mediaNext"; Accessible.name: I18n.strings.nextTrack; enabled: !!SystemStatus.player?.canGoNext; onClicked: SystemStatus.player.next() }
-                }
+                visible: Mpris.players.values.length > 0
             }
             ShellMenuItem {
                 Layout.fillWidth: true

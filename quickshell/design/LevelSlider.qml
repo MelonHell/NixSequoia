@@ -6,6 +6,7 @@ ColumnLayout {
     id: level
     property alias title: caption.text
     property alias value: slider.value
+    property alias minimum: slider.from
     property alias maximum: slider.to
     property alias stepSize: slider.stepSize
     property string accessibleName: title

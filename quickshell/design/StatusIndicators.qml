@@ -14,6 +14,8 @@ RowLayout {
     property string batteryAccessibleName: batteryPercent + " %"
     property bool layoutVisible: layoutLabel.length > 0
     property int batteryPercent: -1
+    property bool batteryCharging: false
+    property bool batteryLow: false
     property string networkKind
     property string networkLabel
     property int networkLevel: -1
@@ -129,7 +131,23 @@ RowLayout {
                         width: (parent.width - 4) * Math.max(0, Math.min(100, indicators.batteryPercent)) / 100
                         height: parent.height - 4
                         radius: 1
-                        color: indicators.foreground
+                        color: indicators.batteryCharging ? Theme.palette.system.green
+                            : indicators.batteryLow ? Theme.palette.system.red : indicators.foreground
+                    }
+                }
+
+                Shape {
+                    visible: indicators.batteryCharging
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -1.5
+                    width: 8
+                    height: 10
+                    ShapePath {
+                        strokeColor: indicators.foreground
+                        strokeWidth: 1.2
+                        fillColor: indicators.foreground
+                        joinStyle: ShapePath.RoundJoin
+                        PathSvg { path: "M 4.8,0.8 L 1.8,5.4 H 4.2 L 3.2,9.2 L 6.4,4.5 H 4 Z" }
                     }
                 }
 

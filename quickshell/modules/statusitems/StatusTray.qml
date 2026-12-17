@@ -4,6 +4,7 @@ import Quickshell.Services.SystemTray
 import qs.design
 import qs.i18n
 import qs.services
+import qs.settings
 
 Row {
     id: tray
@@ -14,11 +15,35 @@ Row {
     property alias overflowButton: overflowButton
     property SystemTrayItem overflowMenuItem
     property bool openingOverflowMenu: false
-    readonly property bool menuVisible: overflowButton.selected
+    readonly property bool menuVisible: overflowButton.selected || customizeMenu.visible
         || Array.from(children).some(child => child instanceof TrayItemButton && child.selected)
     readonly property int cellWidth: overflowButton.implicitWidth
-    readonly property var items: Array.from(SystemTray.items.values)
-    readonly property var activeItems: items.filter(item => item.status !== Status.Passive)
+    function itemKey(item): string {
+        return item?.id || item?.title || ""
+    }
+    function toggleItemHidden(key: string): void {
+        if (!key) return
+        const hidden = Array.from(ShellPreferences.trayHidden)
+        const idx = hidden.indexOf(key)
+        if (idx >= 0) hidden.splice(idx, 1)
+        else hidden.push(key)
+        ShellPreferences.setTrayHidden(hidden)
+    }
+    readonly property var items: {
+        const raw = Array.from(SystemTray.items.values)
+        const order = ShellPreferences.trayOrder
+        if (!order || order.length === 0) return raw
+        return raw.slice().sort((a, b) => {
+            const ia = order.indexOf(itemKey(a))
+            const ib = order.indexOf(itemKey(b))
+            if (ia < 0 && ib < 0) return 0
+            if (ia < 0) return 1
+            if (ib < 0) return -1
+            return ia - ib
+        })
+    }
+    readonly property var activeItems: items.filter(item =>
+        item.status !== Status.Passive && !ShellPreferences.trayHidden.includes(itemKey(item)))
     readonly property int columns: Math.max(0, Math.floor(availableWidth / cellWidth))
     readonly property int inlineCount: activeItems.length === items.length && items.length <= columns
         ? items.length : Math.min(activeItems.length, Math.max(0, columns - 1))
@@ -40,6 +65,7 @@ Row {
                 Component.onDestruction: tray.controller?.hide(inlineMenu)
             }
             onTooltipEligibleChanged: if (tooltipEligible) tooltip.owner = inlineButton
+            onHideToggleRequested: tray.toggleItemHidden(tray.itemKey(modelData))
         }
     }
 
@@ -51,9 +77,10 @@ Row {
         symbol: "trayOverflow"
         text: I18n.strings.trayOverflow
         popover: overflow
-        selected: overflow.visible || tray.openingOverflowMenu || overflowMenu.visible
+        selected: overflow.visible || tray.openingOverflowMenu || overflowMenu.visible || customizeMenu.visible
         onClicked: {
-            if (overflowMenu.visible) overflowMenu.close()
+            if (customizeMenu.visible) customizeMenu.close()
+            else if (overflowMenu.visible) overflowMenu.close()
             else if (overflow.visible) overflow.close()
             else if (!tray.openingOverflowMenu) overflow.open()
         }
@@ -61,6 +88,54 @@ Row {
             if (!visible) {
                 overflow.close()
                 overflowMenu.close()
+                customizeMenu.close()
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: {
+                if (overflow.visible) overflow.close()
+                if (overflowMenu.visible) overflowMenu.close()
+                customizeMenu.toggleBelow(overflowButton)
+            }
+        }
+        ShellMenu {
+            id: customizeMenu
+            readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
+            onKeyboardActiveChanged: if (keyboardActive && visible) tray.controller.capture(customizeMenu)
+            onAboutToShow: tray.controller.show(customizeMenu)
+            onOpened: if (keyboardActive) tray.controller.capture(customizeMenu)
+            onClosed: tray.controller.hide(customizeMenu)
+            Component.onDestruction: tray.controller?.hide(customizeMenu)
+            ShellMenuItem {
+                text: I18n.strings.trayShowInBar
+                enabled: false
+            }
+            ShellMenuSeparator {}
+            DynamicMenu {
+                host: customizeMenu
+                offset: 2
+                model: tray.items
+                ShellMenuItem {
+                    id: trayEntry
+                    required property SystemTrayItem modelData
+                    readonly property string entryKey: tray.itemKey(modelData)
+                    readonly property bool shown: !ShellPreferences.trayHidden.includes(entryKey)
+                    text: modelData?.tooltipTitle?.trim() || modelData?.title?.trim() || entryKey
+                    checkable: true
+                    checked: shown
+                    onTriggered: {
+                        tray.toggleItemHidden(entryKey)
+                        checked = Qt.binding(() => !ShellPreferences.trayHidden.includes(entryKey))
+                    }
+                }
+            }
+            ShellMenuSeparator {}
+            ShellMenuItem {
+                text: I18n.strings.trayShowAll
+                enabled: ShellPreferences.trayHidden.length > 0
+                onTriggered: ShellPreferences.setTrayHidden([])
             }
         }
         TrayMenu {
@@ -134,6 +209,10 @@ Row {
                     tray.overflowMenuItem = modelData
                     tray.openingOverflowMenu = true
                     tray.controller.show(overflowMenu)
+                    overflow.close()
+                }
+                onHideToggleRequested: {
+                    tray.toggleItemHidden(tray.itemKey(modelData))
                     overflow.close()
                 }
             }

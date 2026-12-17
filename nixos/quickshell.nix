@@ -15,6 +15,7 @@ let
     (shellHelper "shell-appmenu" "appmenu.py")
     (shellHelper "shell-keep-awake" "keep-awake.py")
     (shellHelper "shell-removable-devices" "removable-devices.py")
+    (shellHelper "shell-system-controls" "system-controls.py")
     (shellHelper "shell-system-state" "system-state.py")
     (shellHelper "dock-indicators" "indicators.py")
   ];

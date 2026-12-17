@@ -1,6 +1,7 @@
 import QtQuick
 import Sequoia.Material
 import Quickshell
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.design
 import qs.i18n
@@ -131,6 +132,9 @@ ShellWindow {
                     layoutSelected: layouts.visible
                     batteryPercent: SystemStatus.battery.isPresent && SystemStatus.battery.isLaptopBattery
                         ? Math.round(SystemStatus.battery.percentage * 100) : -1
+                    batteryCharging: SystemStatus.battery.state === UPowerDeviceState.Charging
+                        || SystemStatus.battery.state === UPowerDeviceState.PendingCharge
+                    batteryLow: batteryPercent >= 0 && batteryPercent <= 20
                     batterySelected: power.visible
                     networkKind: NetworkStatus.networkIcon
                     networkLabel: I18n.networkName(NetworkStatus.networkName, NetworkStatus.networkIcon)
@@ -154,12 +158,58 @@ ShellWindow {
                     ShellMenu {
                         id: power
                         readonly property bool keyboardActive: contentItem?.Window.window?.active ?? false
+                        function formatRemaining(seconds: real): string {
+                            const mins = Math.round(seconds / 60)
+                            if (mins <= 0) return ""
+                            const hours = Math.floor(mins / 60)
+                            const rem = mins % 60
+                            if (hours > 0 && rem > 0) return I18n.strings.durationHoursMinutes.arg(hours).arg(rem)
+                            if (hours > 0) return I18n.strings.durationHours.arg(hours)
+                            return I18n.strings.durationMinutes.arg(rem)
+                        }
+                        readonly property string stateText: {
+                            const bat = SystemStatus.battery
+                            if (bat.state === UPowerDeviceState.FullyCharged) return I18n.strings.batteryFullyCharged
+                            if (bat.state === UPowerDeviceState.Charging) {
+                                const time = formatRemaining(bat.timeToFull)
+                                return time ? I18n.strings.batteryChargingTime.arg(time) : I18n.strings.batteryCharging
+                            }
+                            if (bat.state === UPowerDeviceState.Discharging) {
+                                const time = formatRemaining(bat.timeToEmpty)
+                                return time ? I18n.strings.batteryRemainingTime.arg(time) : I18n.strings.batteryDischarging
+                            }
+                            return ""
+                        }
                         onKeyboardActiveChanged: if (keyboardActive && visible) popupController.capture(power)
                         onAboutToShow: popupController.show(power)
                         onOpened: if (keyboardActive) popupController.capture(power)
                         onClosed: popupController.hide(power)
                         Component.onDestruction: popupController.hide(power)
-                        ShellMenuItem { text: I18n.strings.battery.arg(systemIndicators.batteryPercent); enabled: false }
+                        ShellMenuItem {
+                            text: power.stateText
+                                ? I18n.strings.battery.arg(systemIndicators.batteryPercent) + " · " + power.stateText
+                                : I18n.strings.battery.arg(systemIndicators.batteryPercent)
+                            enabled: false
+                        }
+                        ShellMenuSeparator { visible: HardwareControls.powerProfilesAvailable; height: visible ? implicitHeight : 0 }
+                        DynamicMenu {
+                            host: power
+                            offset: 2
+                            model: HardwareControls.powerProfilesAvailable ? HardwareControls.powerProfiles : []
+                            ShellMenuItem {
+                                required property string modelData
+                                text: modelData === "power-saver" ? I18n.strings.powerProfileSaver
+                                    : modelData === "performance" ? I18n.strings.powerProfilePerformance
+                                    : modelData === "balanced" ? I18n.strings.powerProfileBalanced : modelData
+                                checkable: true
+                                checked: HardwareControls.powerProfile === modelData
+                                onTriggered: {
+                                    HardwareControls.setPowerProfile(modelData)
+                                    checked = Qt.binding(() => HardwareControls.powerProfile === modelData)
+                                }
+                            }
+                        }
+                        ShellMenuSeparator {}
                         ShellMenuItem { text: I18n.strings.powerSettings; onTriggered: SystemStatus.settings("kcm_powerdevilprofilesconfig") }
                     }
                 }

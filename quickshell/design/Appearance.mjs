@@ -120,6 +120,7 @@ export default {
       "wheelIdle": 300,
       "confirm": 4000,
       "launchBounce": 12000,
+      "mediaTick": 1000,
       "publish": 60
     },
     "focus": {
