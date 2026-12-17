@@ -29,13 +29,18 @@ Item {
     property LazyLoader lazyPreview
     signal activated(int button, int modifiers)
     signal scrolled(int direction)
+    signal dragMoved(real sceneX)
+    signal dragCancelled()
     signal reordered(real sceneX)
     signal filesDropped(var urls)
 
     readonly property bool hovered: mouse.containsMouse
+    readonly property bool dragging: mouse.dragging
+    readonly property bool directPreview: previewAvailable && ShellPreferences.windowPreviews
     readonly property int interactiveWidth: iconHeight + dock.metrics.spacing
-    readonly property bool tooltipAvailable: visible && hovered && !mouse.pressed && title.trim().length > 0
-        && mouse.mouseX < interactiveWidth && !(menu?.visible ?? false) && !(preview?.visible ?? false)
+    readonly property bool tooltipAvailable: visible && hovered && !mouse.pressed && !mouse.dragging
+        && title.trim().length > 0 && mouse.mouseX < interactiveWidth
+        && !(menu?.visible ?? false) && !(preview?.visible ?? false) && !directPreview
     readonly property point tooltipAnchor: Qt.point(glyph.x + glyph.width / 2, 0)
     readonly property int iconHeight: Math.round(dock.metrics.baseSize * dock.scaleFor(tile))
     width: interactiveWidth + (separatorAfter ? dock.metrics.sectionWidth : 0)
@@ -97,6 +102,10 @@ Item {
         roundToIconSize: false
         Loader { anchors.fill: parent; sourceComponent: tile.artwork }
         animated: false
+        opacity: tile.dragging ? 0.55 : 1
+        scale: tile.dragging ? 1.06 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.motion.instant } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
         property real bounceOffset: 0
         SequentialAnimation on bounceOffset {
             id: bounce
@@ -172,7 +181,14 @@ Item {
         property int wheelDelta: 0
         property bool pixelWheel: false
         onEntered: {
-            if (tile.previewAvailable && ShellPreferences.windowPreviews) delay.restart()
+            const hadPreview = dock.hasOpenPreview(tile)
+            dock.closePreviews(tile)
+            if (tile.directPreview && !tile.menu?.visible) {
+                if (hadPreview || Theme.delay.dockPreview <= 0)
+                    tile.ensurePreview()?.open()
+                else
+                    delay.restart()
+            }
         }
         onExited: delay.stop()
         onPressed: event => {
@@ -182,14 +198,31 @@ Item {
             dragging = false
         }
         onPositionChanged: event => {
-            if (tile.reorderable && (pressedButtons & Qt.LeftButton)
-                && Math.abs(mapToGlobal(event.x, event.y).x - startX) >= Qt.styleHints.startDragDistance)
-                dragging = true
+            if (tile.reorderable && (pressedButtons & Qt.LeftButton)) {
+                const sceneX = mapToGlobal(event.x, event.y).x
+                if (!dragging && Math.abs(sceneX - startX) >= Qt.styleHints.startDragDistance) {
+                    dragging = true
+                    dock.closePreviews(null)
+                }
+                if (dragging) tile.dragMoved(sceneX)
+            }
         }
         onReleased: event => {
-            if (event.button === Qt.RightButton) tile.showMenu(event.modifiers)
-            else if (dragging) tile.reordered(mapToGlobal(event.x, event.y).x)
-            else if (containsMouse) tile.activated(event.button, event.modifiers)
+            if (event.button === Qt.RightButton) {
+                tile.showMenu(event.modifiers)
+            } else if (dragging) {
+                const sceneX = mapToGlobal(event.x, event.y).x
+                dragging = false
+                tile.reordered(sceneX)
+            } else if (containsMouse) {
+                tile.activated(event.button, event.modifiers)
+            }
+        }
+        onCanceled: {
+            if (dragging) {
+                dragging = false
+                tile.dragCancelled()
+            }
         }
         onWheel: event => {
             const pixels = !!(event.pixelDelta.x || event.pixelDelta.y)

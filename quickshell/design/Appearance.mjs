@@ -110,9 +110,9 @@ export default {
     },
     "delay": {
       "tooltip": 500,
-      "dockTooltip": 450,
-      "dockTooltipPreview": 300,
-      "dockPreview": 650,
+      "dockTooltip": 0,
+      "dockTooltipPreview": 0,
+      "dockPreview": 80,
       "spotlightHint": 700,
       "taskPreview": 360,
       "debounce": 120,

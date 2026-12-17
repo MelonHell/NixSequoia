@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Sequoia.Launcher
 import org.kde.taskmanager as TaskManager
 import qs.design
 import qs.services
@@ -23,7 +24,7 @@ DockTile {
     title: model.AppName || model.display || ""
     icon: model.decoration
     running: windows > 0
-    urgent: !!model.IsDemandingAttention
+    urgent: !!model.IsDemandingAttention || !!indicator.urgent
     launching: !!model.IsStartup
     separatorAfter: pinned && ShellPreferences.separators.includes(String(launcher))
     readonly property var indicator: DockIndicators.states[desktopId]
@@ -42,13 +43,25 @@ DockTile {
     function task(child = -1) {
         return child < 0 ? tasks.makeModelIndex(index) : tasks.makeModelIndex(index, child)
     }
-    function cycle(direction) {
+    function cycle(direction, allowMinimize) {
         if (group && !windows) return
-        PopupFocus.forget()
+        const canMinimize = Boolean(allowMinimize)
         if (!group) {
-            tasks.requestActivate(task())
+            const target = task()
+            const id = TaskService.windowId(target)
+            const currentActive = TaskService.windowId(tasks.activeTask)
+            const rememberedActive = dock.hoveredFocus?.windowId || PopupFocus.previousWindowId || ""
+            const isActive = Boolean(id) && (currentActive === id || (!currentActive && rememberedActive === id))
+            PopupFocus.forget()
+            if (canMinimize && running && !model.IsMinimized && isActive) {
+                dock.hoveredFocus = null
+                tasks.requestToggleMinimized(target)
+            } else {
+                tasks.requestActivate(target)
+            }
             return
         }
+        PopupFocus.forget()
         const active = tasks.activeTask
         let currentChild = active.valid && active.parent.valid && active.parent.row === index ? active.row : -1
         if (currentChild < 0 && TaskService.lastActiveWindowId) {
@@ -79,6 +92,8 @@ DockTile {
     onGroupChanged: geometryTimer.restart()
     Component.onCompleted: geometryTimer.restart()
     onActivated: (button, modifiers) => {
+        cancelPreviewDelay()
+        if (preview?.visible) preview.close()
         if (button === Qt.MiddleButton || (modifiers & Qt.ShiftModifier)) {
             if (model.CanLaunchNewInstance || model.IsLauncher) {
                 launchAnimation()
@@ -86,12 +101,21 @@ DockTile {
             }
         } else {
             if (!running) launchAnimation()
-            cycle(1)
+            cycle(1, true)
         }
     }
-    onScrolled: direction => cycle(direction)
+    onScrolled: direction => cycle(direction, false)
     acceptsFileDrops: true
-    onFilesDropped: urls => tasks.requestOpenUrls(task(), urls)
+    onFilesDropped: urls => {
+        const desktopIds = urls.map(u => ApplicationLauncher.desktopIdForUrl(u))
+        if (desktopIds.length > 0 && desktopIds.every(Boolean)) {
+            for (const u of urls) TaskService.pinUrl(u)
+            return
+        }
+        tasks.requestOpenUrls(task(), urls)
+    }
+    onDragMoved: sceneX => dock.updateTaskDrag(index, sceneX)
+    onDragCancelled: dock.cancelTaskDrag()
     onReordered: sceneX => dock.moveTask(index, sceneX)
 
     function showWindows() {

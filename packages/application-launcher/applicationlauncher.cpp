@@ -12,6 +12,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDebug>
+#include <QFileInfo>
 #include <QHash>
 #include <QUuid>
 
@@ -162,4 +163,51 @@ void ApplicationLauncher::forceQuitWindows(const QVariantList &windows)
             }
         });
     }
+}
+
+bool ApplicationLauncher::isDirectory(const QUrl &url) const
+{
+    return url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir();
+}
+
+QString ApplicationLauncher::desktopIdForUrl(const QUrl &url) const
+{
+    if (url.scheme() == QStringLiteral("applications")) {
+        QString id = url.path();
+        while (id.startsWith(u'/')) {
+            id.remove(0, 1);
+        }
+        if (id.endsWith(QStringLiteral(".desktop"))) {
+            id.chop(8);
+        }
+        return id;
+    }
+    if (!url.isLocalFile()) {
+        return {};
+    }
+    const QString path = url.toLocalFile();
+    if (!path.endsWith(QStringLiteral(".desktop"), Qt::CaseInsensitive)) {
+        return {};
+    }
+    const QFileInfo info(path);
+    if (!info.isFile()) {
+        return {};
+    }
+    const auto service = KService::serviceByDesktopPath(info.canonicalFilePath());
+    if (service && service->isApplication()) {
+        QString id = service->storageId();
+        if (id.endsWith(QStringLiteral(".desktop"))) {
+            id.chop(8);
+        }
+        return id;
+    }
+    KService fallback(info.canonicalFilePath());
+    if (fallback.isValid() && fallback.isApplication()) {
+        QString id = fallback.storageId();
+        if (id.endsWith(QStringLiteral(".desktop"))) {
+            id.chop(8);
+        }
+        return id;
+    }
+    return {};
 }

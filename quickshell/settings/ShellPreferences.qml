@@ -16,10 +16,13 @@ Singleton {
     readonly property int iconSize: config.iconSize
     readonly property bool magnify: config.magnify
     readonly property bool showRecent: config.showRecent
+    readonly property int recentCount: Math.max(0, Math.min(10, config.recentCount))
     readonly property bool windowPreviews: config.windowPreviews
     readonly property bool minimizedThumbnails: config.minimizedThumbnails
     readonly property int hideMode: choice(Migration.hideModes, config.hideMode, ShellPreferences.DodgeWindows)
     readonly property int stackView: choice(Migration.stackViews, config.stackView, ShellPreferences.Automatic)
+    readonly property list<string> trayHidden: config.trayHidden
+    readonly property list<string> trayOrder: config.trayOrder
     readonly property list<string> launchers: remembered.launchers
     readonly property list<string> history: remembered.history
     readonly property list<string> folders: remembered.folders
@@ -30,8 +33,11 @@ Singleton {
     function setIconSize(value: int) { config.iconSize = value }
     function setMagnify(value: bool) { config.magnify = value }
     function setShowRecent(value: bool) { config.showRecent = value }
+    function setRecentCount(value: int) { config.recentCount = Math.max(0, Math.min(10, value)) }
     function setWindowPreviews(value: bool) { config.windowPreviews = value }
     function setMinimizedThumbnails(value: bool) { config.minimizedThumbnails = value }
+    function setTrayHidden(value: var) { config.trayHidden = value }
+    function setTrayOrder(value: var) { config.trayOrder = value }
     function setHideMode(value: int) {
         if (value >= 0 && value < Migration.hideModes.length)
             config.hideMode = Migration.hideModes[value]
@@ -121,10 +127,13 @@ Singleton {
             property int iconSize: 48
             property bool magnify: true
             property bool showRecent: true
+            property int recentCount: 3
             property bool windowPreviews: true
             property bool minimizedThumbnails: true
             property string hideMode: "dodgeWindows"
             property string stackView: "automatic"
+            property list<string> trayHidden: []
+            property list<string> trayOrder: []
         }
     }
 

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Sequoia.Launcher
 import org.kde.taskmanager as TaskManager
 import qs.settings
 
@@ -22,7 +23,15 @@ Singleton {
     }
 
     function pin(id: string) {
+        if (!id) return
         applications.requestAddLauncher("applications:" + id + ".desktop")
+    }
+
+    function pinUrl(url): bool {
+        const id = ApplicationLauncher.desktopIdForUrl(url)
+        if (!id) return false
+        if (!launcherFor(id)) pin(id)
+        return true
     }
 
     function windowId(index): string {

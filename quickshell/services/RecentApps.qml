@@ -26,7 +26,8 @@ Singleton {
         for (let i = 0; i < tasks.count; i++)
             present.add(desktopId(tasks.makeModelIndex(i)))
         entries.values = ShellPreferences.history.filter(id => !present.has(id))
-            .map(id => DesktopEntries.byId(id)).filter(entry => entry && !entry.noDisplay).slice(0, 3)
+            .map(id => DesktopEntries.byId(id)).filter(entry => entry && !entry.noDisplay)
+            .slice(0, ShellPreferences.recentCount)
     }
 
     Component.onCompleted: Qt.callLater(refresh)
@@ -38,6 +39,7 @@ Singleton {
     Connections {
         target: ShellPreferences
         function onHistoryChanged() { Qt.callLater(service.refresh) }
+        function onRecentCountChanged() { Qt.callLater(service.refresh) }
     }
     Connections {
         target: TaskService

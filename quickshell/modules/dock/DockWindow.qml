@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Dialogs as Dialogs
 import Quickshell
 import Quickshell.Wayland
+import Sequoia.Launcher
 import Sequoia.Material
 import qs.design
 import qs.services
@@ -12,7 +13,7 @@ ShellWindow {
     id: panel
     signal applicationsRequested()
 
-    readonly property bool showRecent: ShellPreferences.showRecent && RecentApps.entries.values.length > 0
+    readonly property bool showRecent: ShellPreferences.showRecent && ShellPreferences.recentCount > 0 && RecentApps.entries.values.length > 0
     readonly property var layoutItems: {
         const items = Array.from(row.visibleChildren).filter(item => item instanceof DockTile || item instanceof ResizeHandle)
         // A task delegate can be inserted or moved after the folder delegates already exist.
@@ -123,6 +124,13 @@ ShellWindow {
         PopupFocus.close(panel)
     }
 
+    property int dragSourceIndex: -1
+    property int dragTargetIndex: -1
+
+    function hasOpenPreview(exceptTile): bool {
+        return layoutItems.some(item => item instanceof DockTile && item !== exceptTile && !!item.preview?.visible)
+    }
+
     function closePreviews(exceptTile): void {
         for (const item of layoutItems) {
             if (item instanceof DockTile && item !== exceptTile) {
@@ -152,25 +160,37 @@ ShellWindow {
     }
     function configure() { settings.popup(plate, (plate.width - settings.implicitWidth) / 2, -settings.implicitHeight - 4) }
     function chooseFolder() { foldersDialog.open() }
-    function moveTask(from, sceneX) {
-        if (taskItems.count <= 0) return
-        let targetIndex = -1
+    function canPinUrls(urls): bool {
+        if (!urls || !urls.length) return false
+        return urls.some(u => ApplicationLauncher.desktopIdForUrl(u) !== "" || ApplicationLauncher.isDirectory(u))
+    }
+
+    function taskTargetIndex(sceneX): int {
+        if (taskItems.count <= 0) return -1
         for (let i = 0; i < taskItems.count; i++) {
             const target = taskItems.itemAt(i)
             if (!target) continue
             const left = target.mapToGlobal(0, 0).x
-            if (i === 0 && sceneX < left) {
-                targetIndex = 0
-                break
-            }
-            if (sceneX >= left && sceneX < left + target.width) {
-                targetIndex = i
-                break
-            }
-            if (i === taskItems.count - 1 && sceneX >= left + target.width) {
-                targetIndex = taskItems.count - 1
-            }
+            if (i === 0 && sceneX < left) return 0
+            if (sceneX >= left && sceneX < left + target.width) return i
+            if (i === taskItems.count - 1 && sceneX >= left + target.width) return taskItems.count - 1
         }
+        return -1
+    }
+
+    function updateTaskDrag(from, sceneX) {
+        dragSourceIndex = from
+        dragTargetIndex = taskTargetIndex(sceneX)
+    }
+
+    function cancelTaskDrag() {
+        dragSourceIndex = -1
+        dragTargetIndex = -1
+    }
+
+    function moveTask(from, sceneX) {
+        const targetIndex = taskTargetIndex(sceneX)
+        cancelTaskDrag()
         if (targetIndex >= 0 && from !== targetIndex && TaskService.tasks.move(from, targetIndex))
             TaskService.tasks.syncLaunchers()
     }
@@ -222,14 +242,44 @@ ShellWindow {
         }
         DropArea {
             id: fileDrag
+            property bool pinDropActive: false
             anchors.fill: parent
-            // Track URL drags at the edge without advertising an accepted action on the background.
+            // Reveal a hidden dock on any URL drag, and accept .desktop apps or directories to pin onto the dock.
             onEntered: event => {
-                event.accepted = event.hasUrls
-                event.action = Qt.IgnoreAction
+                if (!event.hasUrls) {
+                    pinDropActive = false
+                    event.accepted = false
+                    return
+                }
+                pinDropActive = panel.canPinUrls(event.urls)
+                event.accepted = true
+                event.action = pinDropActive ? Qt.CopyAction : Qt.IgnoreAction
             }
-            onPositionChanged: event => { event.accepted = false }
-            onDropped: event => { event.accepted = false }
+            onPositionChanged: event => {
+                const pinnable = event.hasUrls && panel.canPinUrls(event.urls)
+                pinDropActive = pinnable
+                event.accepted = pinnable
+                event.action = pinnable ? Qt.CopyAction : Qt.IgnoreAction
+            }
+            onExited: pinDropActive = false
+            onDropped: event => {
+                pinDropActive = false
+                if (!event.hasUrls) {
+                    event.accepted = false
+                    return
+                }
+                let handled = false
+                for (const u of event.urls) {
+                    if (TaskService.pinUrl(u)) {
+                        handled = true
+                    } else if (ApplicationLauncher.isDirectory(u)) {
+                        DockFolders.add(u)
+                        handled = true
+                    }
+                }
+                event.accepted = handled
+                if (handled) event.acceptProposedAction()
+            }
         }
     }
     HoverHandler {
@@ -259,6 +309,14 @@ ShellWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: panel.metrics.edgeMargin }
             width: Math.max(0, Math.min(panel.width - 8, row.width + panel.platePadding))
             height: panel.metrics.shelfHeight
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radius.popover
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.palette.control.accent
+                visible: fileDrag.containsDrag && fileDrag.pinDropActive
+            }
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: panel.configure()
@@ -307,6 +365,25 @@ ShellWindow {
                     }
                 }
             }
+            Rectangle {
+                id: dragIndicator
+                readonly property Item targetItem: panel.dragTargetIndex >= 0 ? taskItems.itemAt(panel.dragTargetIndex) : null
+                visible: panel.dragSourceIndex >= 0 && panel.dragTargetIndex >= 0
+                    && panel.dragTargetIndex !== panel.dragSourceIndex && !!targetItem
+                z: 20
+                width: 3
+                height: Math.round(panel.metrics.baseSize * 0.85)
+                radius: Theme.radius.tiny
+                color: Theme.palette.control.accent
+                x: {
+                    if (!targetItem) return 0
+                    return panel.dragTargetIndex > panel.dragSourceIndex
+                        ? targetItem.x + targetItem.interactiveWidth - width / 2
+                        : targetItem.x - width / 2
+                }
+                y: row.height - panel.metrics.artworkBottomInset - height
+                Behavior on x { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
+            }
         }
     }
     Tooltip {
@@ -315,8 +392,7 @@ ShellWindow {
         wrapTitle: false
         maximumWidth: panel.width
         subject: panel.tooltipTile
-        delay: panel.tooltipTile?.previewAvailable && ShellPreferences.windowPreviews
-            ? Theme.delay.dockTooltipPreview : Theme.delay.dockTooltip
+        delay: Theme.delay.dockTooltip
         title: panel.tooltipTile?.title ?? ""
         readonly property point iconPosition: {
             const tile = panel.tooltipTile

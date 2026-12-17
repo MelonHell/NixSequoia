@@ -29,7 +29,7 @@ Callout {
     readonly property bool ready: !!subject && !arming.running
     visible: ready
     onSubjectChanged: {
-        if (subject) arming.restart()
+        if (subject && delay > 0) arming.restart()
         else arming.stop()
     }
 
