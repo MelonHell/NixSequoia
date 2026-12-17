@@ -21,16 +21,21 @@
   outputs =
     inputs@{ nixpkgs, ... }:
     let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-      previewModules = [
-        inputs.self.nixosModules.sequoia
-        ./preview
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
       ];
-      plasmaPreview = nixpkgs.lib.nixosSystem { modules = previewModules; };
-      plasmaPreviewHeadless = nixpkgs.lib.nixosSystem {
-        modules = previewModules ++ [ { preview.headless = true; } ];
-      };
+      forAllSystems = nixpkgs.lib.genAttrs systems;
+      mkPreview =
+        system: extraModules:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            { nixpkgs.hostPlatform = system; }
+            inputs.self.nixosModules.sequoia
+            ./preview
+          ]
+          ++ extraModules;
+        };
     in
     {
       nixosModules = {
@@ -41,17 +46,28 @@
         previewVm = import ./preview/vm.nix;
       };
 
-      packages.${system} = {
-        plasma-preview = pkgs.callPackage ./preview/runner.nix {
-          vm = plasmaPreview.config.system.build.vm;
-        };
-        plasma-preview-shot = pkgs.callPackage ./preview/shot.nix {
-          vm = plasmaPreviewHeadless.config.system.build.vm;
-        };
-      };
-
-      checks.${system} =
+      packages = forAllSystems (
+        system:
         let
+          pkgs = nixpkgs.legacyPackages.${system};
+          plasmaPreview = mkPreview system [ ];
+          plasmaPreviewHeadless = mkPreview system [ { preview.headless = true; } ];
+        in
+        {
+          plasma-preview = pkgs.callPackage ./preview/runner.nix {
+            vm = plasmaPreview.config.system.build.vm;
+          };
+          plasma-preview-shot = pkgs.callPackage ./preview/shot.nix {
+            vm = plasmaPreviewHeadless.config.system.build.vm;
+          };
+        }
+      );
+
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          plasmaPreview = mkPreview system [ ];
           shellConfig = plasmaPreview.config.environment.etc."xdg/quickshell/sequoia-shell".source;
           fromSystem =
             name:
@@ -70,8 +86,9 @@
             inherit inputs pkgs shellConfig;
           };
           telegram-theme = pkgs.callPackage ./apps/telegram/check.nix { };
-        };
+        }
+      );
 
-      formatter.${system} = pkgs.nixfmt;
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
 }

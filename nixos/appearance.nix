@@ -1,5 +1,6 @@
 { apple-fonts, sequoiaTheme }:
 {
+  config,
   lib,
   pkgs,
   sequoiaAppearance,
@@ -52,7 +53,6 @@ in
     sequoiaTheme
     sequoiaTheme.decoration
     sequoiaTheme.gtkTheme
-    loginScreen
     pkgs.kdePackages.plasma-nm
     pkgs.apple-cursor
     # Qt5 looks in the plugin’s share directory, which this package links to qt6Kvantum.
@@ -60,9 +60,10 @@ in
     pkgs.qt6Packages.qtstyleplugin-kvantum
     (pkgs.callPackage ../packages/kde-rounded-corners { })
     (pkgs.whitesur-icon-theme.override { themeVariants = [ "default" ]; })
-  ];
+  ]
+  ++ lib.optional config.sequoia.sddm.enable loginScreen;
 
-  services.displayManager.sddm = {
+  services.displayManager.sddm = lib.mkIf config.sequoia.sddm.enable {
     theme = loginScreen.themeName;
     extraPackages = [ pkgs.kdePackages.plasma-nm ];
     settings.Theme = {

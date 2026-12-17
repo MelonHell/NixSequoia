@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   sequoiaAppearance,
@@ -14,7 +15,7 @@ let
     surface
     ;
 in
-{
+lib.mkIf config.sequoia.apps.dolphin.enable {
   environment.plasma6.excludePackages = [ pkgs.kdePackages.dolphin ];
   environment.systemPackages = [ (pkgs.callPackage ../packages/sequoia-dolphin { }) ];
 

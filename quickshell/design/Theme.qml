@@ -5,8 +5,9 @@ import "Appearance.mjs" as Appearance
 QtObject {
     id: theme
     property bool highContrast: false
+    property string schemeName: Appearance.default.defaultScheme
     readonly property var metrics: Appearance.default.metrics
-    readonly property var scheme: Appearance.default.schemes[Appearance.default.defaultScheme]
+    readonly property var scheme: Appearance.default.schemes[schemeName] ?? Appearance.default.schemes[Appearance.default.defaultScheme]
     readonly property var palette: highContrast ? Object.assign({}, scheme.palette, {
         text: Object.assign({}, scheme.palette.text, {
             secondaryLabel: scheme.highContrast.secondaryLabel,

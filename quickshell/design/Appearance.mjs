@@ -121,6 +121,8 @@ export default {
       "confirm": 4000,
       "launchBounce": 12000,
       "mediaTick": 1000,
+      "osdHide": 1500,
+      "osdWarmup": 1200,
       "publish": 60
     },
     "focus": {
@@ -241,6 +243,121 @@ export default {
       },
       "frame": {
         "outerOutline": "#000000"
+      }
+    },
+    "light": {
+      "dark": false,
+      "assets": {
+        "iconTheme": "WhiteSur",
+        "cursorTheme": "macOS",
+        "colorScheme": "MacSequoiaLight",
+        "gtkTheme": "Sequoia-Light",
+        "kvantumTheme": "Sequoia-Light",
+        "kvantumCompatibility": "macsequoia-compat.svg",
+        "plasmaStyleDirectory": "plasma-style",
+        "wallpaper": {
+          "metadata": "wallpaper.json",
+          "url": "https://media.512pixels.net/downloads/macos-wallpapers-6k/15-Sequoia-Sunrise.png",
+          "hash": "sha256-E5+AgiNXZzatCQkb4DYVBprtbRtx8AD4okH43nVUZfM="
+        }
+      },
+      "palette": {
+        "system": {
+          "blue": "#007AFF",
+          "red": "#FF3B30",
+          "green": "#28CD41",
+          "orange": "#FF9500",
+          "yellow": "#FFCC00",
+          "purple": "#AF52DE",
+          "pink": "#FF2D55",
+          "indigo": "#5856D6",
+          "mint": "#00C7BE",
+          "teal": "#59ADC4",
+          "cyan": "#55BEF0",
+          "brown": "#A2845E",
+          "gray": "#8E8E93"
+        },
+        "surface": {
+          "content": "#FFFFFF",
+          "secondary": "#F5F5F7",
+          "sidebar": "#ECECEF",
+          "dolphinPlacesTint": "#B8ECECEF",
+          "toolbar": "#F2F2F4",
+          "window": "#ECECEC",
+          "popover": "#F6F6F6",
+          "menu": "#F4F4F4",
+          "control": "#FFFFFF",
+          "pressedControl": "#E2E2E6"
+        },
+        "text": {
+          "label": "#D9000000",
+          "secondaryLabel": "#8C000000",
+          "tertiaryLabel": "#45000000",
+          "quaternaryLabel": "#1A000000",
+          "placeholder": "#73000000",
+          "document": "#000000",
+          "link": "#0066CC",
+          "visitedLink": "#7B3FB2"
+        },
+        "control": {
+          "accent": "#007AFF",
+          "accentFill": "#0066D6",
+          "track": "#2E000000"
+        },
+        "selection": {
+          "activeBackground": "#0063E1",
+          "inactiveBackground": "#DCDCE0",
+          "dolphinPlacesBackground": "#1A000000",
+          "textBackground": "#B3D7FF",
+          "foreground": "#FFFFFF"
+        },
+        "state": {
+          "separator": "#1A000000",
+          "border": "#14000000",
+          "strongBorder": "#26000000",
+          "hover": "#0D000000",
+          "pressed": "#1A000000",
+          "dolphinPlacesContentShadow": "#26FFFFFF",
+          "popupShadow": "#33000000"
+        }
+      },
+      "materials": {
+        "dock": {
+          "insideStroke": "#E6FFFFFF",
+          "separatorStroke": "#26000000",
+          "additiveStroke": false,
+          "runningIndicator": "#8C000000",
+          "badgeShadow": "#33000000"
+        },
+        "menuBarTint": "#59FFFFFF",
+        "glassTintOpacity": 0.62,
+        "unblurredPopupOpacity": 0.96,
+        "floatingControlFill": "#14000000",
+        "floatingInputTint": "#12000000"
+      },
+      "highContrast": {
+        "menuBarTint": "#F5F5F5",
+        "glassTintOpacity": 1,
+        "secondaryLabel": "#3A3A3C",
+        "tertiaryLabel": "#545458"
+      },
+      "session": {
+        "backdrop": "#181c22",
+        "foreground": "#ffffff",
+        "clockOpacity": 0.66,
+        "passwordSurface": "#55ffffff",
+        "passwordFocus": "#a0ffffff",
+        "passwordPlaceholder": "#99ffffff",
+        "passwordArrow": "#73ffffff",
+        "passwordArrowHighlight": "#bfffffff",
+        "loginHint": "#a8ffffff",
+        "lockHint": "#aaffffff",
+        "progressSurface": "#40ffffff",
+        "progressTrack": "#55ffffff",
+        "progressFill": "#d9ffffff"
+      },
+      "frame": {
+        "outerOutline": "#33000000"
       }
     }
   }

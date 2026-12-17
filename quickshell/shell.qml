@@ -7,6 +7,7 @@ import qs.design
 import qs.settings
 import qs.modules.dock
 import qs.modules.bar
+import qs.modules.osd
 import qs.modules.spotlight
 import qs.modules.notifications as Notifications
 import qs.services
@@ -17,6 +18,11 @@ ShellRoot {
     // Listening services start with the shell, not with the first tile or setting that reads them.
     readonly property var alwaysOn: [RecentApps, DockIndicators]
     Binding { target: Theme; property: "highContrast"; value: ShellPreferences.highContrast }
+    Binding {
+        target: Theme
+        property: "schemeName"
+        value: ShellPreferences.theme || Quickshell.env("SEQUOIA_THEME") || "dark"
+    }
 
     // Quickshell 0.3 watches QML imports but skips ES module files.
     FileView {
@@ -26,6 +32,7 @@ ShellRoot {
     }
 
     Notifications.NotificationPopups {}
+    OsdWindow {}
 
     function openSpotlight(output: ShellScreen, mode: string): void {
         if (!output) return

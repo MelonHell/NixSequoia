@@ -2,6 +2,7 @@
   callPackage,
   fetchurl,
   appearance ? import ../../appearance.nix { inherit lib; },
+  customWallpaper ? null,
   lib,
   python3,
   replaceVars,
@@ -183,7 +184,11 @@ let
     decorationLibrary = decoration.windowDecoration.library;
     decorationTheme = decoration.windowDecoration.theme;
   };
-  wallpaper = fetchurl { inherit (scheme.assets.wallpaper) url hash; };
+  wallpaper =
+    if customWallpaper != null then
+      customWallpaper
+    else
+      fetchurl { inherit (scheme.assets.wallpaper) url hash; };
   kdeSettings = import ../../kde-settings.nix {
     inherit
       appearance
@@ -266,6 +271,8 @@ runCommand "sequoia-theme"
     install -m644 ${defaults} "$look_and_feel/contents/defaults"
     chmod u+w "$look_and_feel/contents/splash"
     ln -s ${sessionArtwork} "$look_and_feel/contents/splash/session"
+    chmod u+w "$look_and_feel/contents/logout"
+    ln -s ${sessionArtwork} "$look_and_feel/contents/logout/session"
 
     package="$out/share/wallpapers/${wallpaperId}"
     install -Dm644 ${wallpaperMetadata} "$package/metadata.json"

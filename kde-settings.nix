@@ -43,6 +43,8 @@ let
     "gtk-4.0/settings.ini".Settings = gtkSettings;
     # Plasma's packaged defaults take precedence over /etc/xdg.
     plasmanotifyrc."Applications/@other".ShowInHistory = true;
+    # Disable Plasma's built-in Breeze OSD so Sequoia's OSD handles volume/brightness/layout.
+    plasmarc.OSD.Enabled = false;
   } windowFrame;
 
   # System defaults only: plasma-apply-* or the screen locker module own these in the user's config.

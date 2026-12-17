@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   shellPython = pkgs.python3.withPackages (ps: [ ps.dbus-next ]);
@@ -8,7 +13,13 @@ let
     pkgs.writeShellScriptBin name ''
       exec ${shellPython}/bin/python3 ${shellHelpers}/${script} "$@"
     '';
-  dolphin = pkgs.callPackage ../packages/sequoia-dolphin { };
+  useSequoiaDolphin = lib.attrByPath [ "sequoia" "apps" "dolphin" "enable" ] true config;
+  dolphin =
+    if useSequoiaDolphin then
+      pkgs.callPackage ../packages/sequoia-dolphin { }
+    else
+      pkgs.kdePackages.dolphin;
+  sequoiaThemeName = lib.attrByPath [ "sequoia" "theme" ] "dark" config;
   launcher = pkgs.callPackage ../packages/application-launcher { inherit dolphin; };
   material = pkgs.callPackage ../packages/shell-material { };
   helpers = [
@@ -58,6 +69,7 @@ in
       # Keep rendering and Wayland popup handling on the same thread.
       QSG_RENDER_LOOP = "basic";
       QS_DISABLE_FILE_WATCHER = "1";
+      SEQUOIA_THEME = sequoiaThemeName;
     };
     # KDE resolves launchers with TryExec against the graphical session's PATH.
     enableDefaultPath = false;

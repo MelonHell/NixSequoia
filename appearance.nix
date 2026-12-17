@@ -1,10 +1,14 @@
-{ lib }:
+{
+  lib,
+  theme ? null,
+}:
 
 let
   # A data-only ES module is importable by ordinary Qt, Quickshell and Nix.
   data = builtins.fromJSON (
     lib.removePrefix "export default " (builtins.readFile ./quickshell/design/Appearance.mjs)
   );
+  schemeName = if theme != null then theme else data.defaultScheme;
   channel = color: offset: lib.fromHexString (builtins.substring offset 2 color);
   hasAlpha = color: builtins.stringLength color == 9;
   rgb = color: builtins.substring (if hasAlpha color then 3 else 1) 6 color;
@@ -17,7 +21,7 @@ let
 in
 {
   inherit (data) fonts metrics;
-  scheme = data.schemes.${data.defaultScheme};
+  scheme = data.schemes.${schemeName};
 
   # Qt uses #AARRGGBB. CSS uses #RRGGBBAA and KConfig stores comma-separated channels.
   cssColor =
