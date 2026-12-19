@@ -27,7 +27,7 @@ def shell_status():
 
 
 def desktop():
-    command("systemctl", "--user", "is-active", "plasma-plasmashell.service", SHELL)
+    command("systemctl", "--user", "is-active", "plasma-kwin_wayland.service", SHELL)
     outputs = json.loads(command("kscreen-doctor", "-j"))["outputs"]
     connected = sorted(output["name"] for output in outputs if output["connected"] and output["enabled"])
     if connected != ["Virtual-1", "Virtual-2"]:

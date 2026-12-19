@@ -26,7 +26,7 @@ async def wait_for_launcher(bus, shortcuts):
         await asyncio.sleep(1)
 
 
-async def configure(desktop_id):
+async def configure(desktop_id, wait_for_plasma=True):
     bus = await MessageBus().connect()
     try:
         service = "org.kde.kglobalaccel"
@@ -38,7 +38,8 @@ async def configure(desktop_id):
             except DBusError:
                 await asyncio.sleep(1)
         shortcuts = proxy.get_interface("org.kde.KGlobalAccel")
-        await wait_for_launcher(bus, shortcuts)
+        if wait_for_plasma:
+            await wait_for_launcher(bus, shortcuts)
 
         spotlight = [desktop_id, "_launch", "", ""]
         plasma_launcher = ["plasmashell", LAUNCHER_ACTION, "", ""]
@@ -79,7 +80,10 @@ async def configure(desktop_id):
                 raise RuntimeError("KDE could not load the Spotlight shortcut")
 
         spotlight_keys = await shortcuts.call_shortcut_keys(spotlight)
-        plasma_keys = await shortcuts.call_shortcut_keys(plasma_launcher)
+        try:
+            plasma_keys = await shortcuts.call_shortcut_keys(plasma_launcher)
+        except DBusError:
+            plasma_keys = []
         remaining_keys = [key for key in plasma_keys if key != bare_meta]
         try:
             if remaining_keys != plasma_keys:
@@ -109,8 +113,10 @@ async def main():
     # The marker is set only after the shortcut is routed; a start before plasmashell is ready repeats.
     if marker.exists():
         return
+    args = [arg for arg in sys.argv[1:] if arg != "--no-plasmashell"]
+    wait_for_plasma = "--no-plasmashell" not in sys.argv[1:]
     async with asyncio.timeout(TIMEOUT):
-        await configure(sys.argv[1])
+        await configure(args[0], wait_for_plasma=wait_for_plasma)
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()
 

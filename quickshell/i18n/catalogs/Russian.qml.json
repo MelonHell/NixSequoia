@@ -242,6 +242,8 @@
   "viewMenu": "Вид",
   "homeFolder": "Домашняя папка",
   "changeWallpaper": "Изменить обои…",
+  "resetWallpaper": "Сбросить обои",
+  "selectWallpaper": "Выбрать обои",
   "focusMode": "Не беспокоить",
   "quietHour": "На один час",
   "quietUntilOff": "Пока не выключено",

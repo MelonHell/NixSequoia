@@ -7,6 +7,7 @@ import Sequoia.Launcher
 import qs.design
 import qs.settings
 import qs.modules.about
+import qs.modules.desktop
 import qs.modules.dock
 import qs.modules.bar
 import qs.modules.osd
@@ -17,8 +18,9 @@ import qs.services
 ShellRoot {
     id: shell
     property string lastSpotlightOutput: ""
+    readonly property bool nativeDesktop: Quickshell.env("SEQUOIA_DESKTOP") !== "0"
     // Listening services start with the shell, not with the first tile or setting that reads them.
-    readonly property var alwaysOn: [RecentApps, DockIndicators, PolkitService]
+    readonly property var alwaysOn: [RecentApps, DockIndicators, PolkitService, ClipboardService]
     Binding { target: Theme; property: "highContrast"; value: ShellPreferences.highContrast }
     Binding {
         target: Theme
@@ -90,6 +92,12 @@ ShellRoot {
         Scope {
             id: display
             required property ShellScreen modelData
+            LazyLoader {
+                active: shell.nativeDesktop
+                DesktopBackdrop {
+                    screen: display.modelData
+                }
+            }
             StatusBar {
                 screen: display.modelData
                 onApplicationsRequested: shell.openSpotlight(display.modelData, "apps")

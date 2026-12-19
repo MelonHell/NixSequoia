@@ -85,7 +85,16 @@ pkgs.testers.runNixOSTest {
             "pgrep -u ${username} -f 'quickshell.*sequoia-shell'",
             timeout=timedelta(seconds=90),
         )
-        machine.succeed("test \"$(cat /var/cache/sequoia-greeter/last-user)\" = '${username}'")
+        # Verify native Polkit agent is up and legacy plasmashell + plasma-polkit-agent stay disabled.
+        machine.wait_until_succeeds(
+            "pgrep -u ${username} -f 'polkit-agent.py'",
+            timeout=timedelta(seconds=30),
+        )
+        machine.succeed(
+            "test \"$(cat /var/cache/sequoia-greeter/last-user)\" = '${username}'",
+            "! pgrep -u ${username} -x plasmashell",
+            "! pgrep -u ${username} -f polkit-kde-authentication-agent-1",
+        )
     except Exception:
         _, report = machine.execute(
             "journalctl -b -n 200 --no-pager _SYSTEMD_UNIT=greetd.service + SYSLOG_IDENTIFIER=sequoia-greeter",

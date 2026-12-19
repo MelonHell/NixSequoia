@@ -13,6 +13,7 @@ Singleton {
 
     readonly property string language: config.language
     readonly property string theme: config.theme
+    readonly property string wallpaper: config.wallpaper
     readonly property bool highContrast: config.highContrast
     readonly property int iconSize: config.iconSize
     readonly property bool magnify: config.magnify
@@ -31,6 +32,7 @@ Singleton {
 
     function setLanguage(value: string) { config.language = value }
     function setTheme(value: string) { config.theme = value }
+    function setWallpaper(value: string) { config.wallpaper = value }
     function setHighContrast(value: bool) { config.highContrast = value }
     function setIconSize(value: int) { config.iconSize = value }
     function setMagnify(value: bool) { config.magnify = value }
@@ -126,6 +128,7 @@ Singleton {
             id: config
             property string language: "ru"
             property string theme: ""
+            property string wallpaper: ""
             property bool highContrast: false
             property int iconSize: 48
             property bool magnify: true

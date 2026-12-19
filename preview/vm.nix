@@ -46,7 +46,7 @@ in
 
     systemd.user.services.preview-pointer = lib.mkIf (!headless) {
       description = "Map QEMU pointer coordinates to each preview screen";
-      after = [ "plasma-plasmashell.service" ];
+      after = [ "plasma-kwin_wayland.service" ];
       wantedBy = [ "plasma-workspace-wayland.target" ];
       partOf = [ "graphical-session.target" ];
       path = [ pkgs.systemd ];
@@ -59,7 +59,7 @@ in
 
     systemd.user.services.preview-actions = lib.mkIf headless {
       description = "Run fixed screenshot actions in the preview session";
-      after = [ "plasma-plasmashell.service" ];
+      after = [ "sequoia-shell.service" ];
       wantedBy = [ "plasma-workspace-wayland.target" ];
       partOf = [ "graphical-session.target" ];
       serviceConfig = {

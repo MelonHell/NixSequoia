@@ -242,6 +242,8 @@
   "viewMenu": "View",
   "homeFolder": "Home",
   "changeWallpaper": "Change Wallpaper…",
+  "resetWallpaper": "Reset Wallpaper",
+  "selectWallpaper": "Choose Wallpaper",
   "focusMode": "Do Not Disturb",
   "quietHour": "For one hour",
   "quietUntilOff": "Until turned off",

@@ -20,11 +20,15 @@ let
     else
       pkgs.kdePackages.dolphin;
   sequoiaThemeName = lib.attrByPath [ "sequoia" "theme" ] "dark" config;
+  enablePlasmashell = lib.attrByPath [ "sequoia" "plasmashell" "enable" ] false config;
   launcher = pkgs.callPackage ../packages/application-launcher { inherit dolphin; };
   material = pkgs.callPackage ../packages/shell-material { };
   helpers = [
     (shellHelper "shell-appmenu" "appmenu.py")
-    (shellHelper "shell-clipboard" "clipboard.py")
+    (pkgs.writeShellScriptBin "shell-clipboard" ''
+      export PATH="${lib.makeBinPath [ pkgs.wl-clipboard ]}:$PATH"
+      exec ${shellPython}/bin/python3 ${shellHelpers}/clipboard.py "$@"
+    '')
     (shellHelper "shell-keep-awake" "keep-awake.py")
     (shellHelper "shell-removable-devices" "removable-devices.py")
     (shellHelper "shell-system-controls" "system-controls.py")
@@ -70,6 +74,9 @@ in
   # Replace KDE's Breeze Polkit dialog with Quickshell's native Sequoia Polkit agent.
   systemd.user.services.plasma-polkit-agent.enable = false;
 
+  # Disable plasmashell by default; Quickshell natively provides wallpaper, dock, bar, notifications, and clipboard.
+  systemd.user.services.plasma-plasmashell.enable = lib.mkIf (!enablePlasmashell) false;
+
   systemd.user.services.sequoia-shell = {
     description = "Quickshell desktop shell";
     environment = {
@@ -79,11 +86,17 @@ in
       QSG_RENDER_LOOP = "basic";
       QS_DISABLE_FILE_WATCHER = "1";
       SEQUOIA_THEME = sequoiaThemeName;
+      SEQUOIA_DESKTOP = if enablePlasmashell then "0" else "1";
+    }
+    // lib.optionalAttrs (config.environment.etc ? "sequoia/session") {
+      SEQUOIA_WALLPAPER = "/etc/sequoia/session/wallpaper.png";
     };
     # KDE resolves launchers with TryExec against the graphical session's PATH.
     enableDefaultPath = false;
     partOf = [ "graphical-session.target" ];
-    after = [ "plasma-plasmashell.service" ];
+    after = [
+      (if enablePlasmashell then "plasma-plasmashell.service" else "plasma-kwin_wayland.service")
+    ];
     wantedBy = [ "plasma-workspace-wayland.target" ];
     restartTriggers = [
       shellTree
@@ -92,7 +105,10 @@ in
     ]
     ++ lib.optional (
       config.environment.etc ? "sequoia/icons/share"
-    ) config.environment.etc."sequoia/icons/share".source;
+    ) config.environment.etc."sequoia/icons/share".source
+    ++ lib.optional (
+      config.environment.etc ? "sequoia/session"
+    ) config.environment.etc."sequoia/session".source;
     unitConfig = {
       StartLimitIntervalSec = 60;
       StartLimitBurst = 5;
@@ -108,13 +124,15 @@ in
     description = "Migrate the initial Spotlight keyboard shortcut";
     partOf = [ "graphical-session.target" ];
     after = [
-      "plasma-plasmashell.service"
       "plasma-kglobalaccel.service"
-    ];
+    ]
+    ++ lib.optional enablePlasmashell "plasma-plasmashell.service";
     wantedBy = [ "plasma-workspace-wayland.target" ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${shellPython}/bin/python3 ${./spotlight-shortcut.py} ${spotlightDesktopId}";
+      ExecStart = "${shellPython}/bin/python3 ${./spotlight-shortcut.py} ${spotlightDesktopId}${
+        lib.optionalString (!enablePlasmashell) " --no-plasmashell"
+      }";
       Restart = "on-failure";
       RestartSec = "5s";
     };

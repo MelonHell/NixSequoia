@@ -64,6 +64,11 @@ in
       default = true;
       description = "Enable the minimalist macOS Sequoia-style Plymouth boot splash and quiet boot parameters.";
     };
+    plasmashell.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether to keep KDE plasmashell running (for desktop icons/widgets). Disabled by default; Quickshell renders the wallpaper, clipboard history, notifications, dock, and menu bar natively.";
+    };
     icons = {
       style = lib.mkOption {
         type = lib.types.enum [
