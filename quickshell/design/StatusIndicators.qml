@@ -77,7 +77,7 @@ RowLayout {
         onClicked: indicators.layoutRequested(keyboard)
 
         contentItem: Item {
-            implicitWidth: Math.max(22, layoutPillText.implicitWidth + 8)
+            implicitWidth: Math.max(26, Math.ceil(layoutPillText.implicitWidth) + 6)
             implicitHeight: 15
 
             Rectangle {

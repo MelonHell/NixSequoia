@@ -126,7 +126,7 @@ ShellWindow {
                     layoutLabel: {
                         const display = currentLayout?.displayName?.trim() || ""
                         const shortName = currentLayout?.shortName?.trim() || ""
-                        if (!display && shortName.toLowerCase() === "us") return "A"
+                        if ((!display || display.toLowerCase() === "us") && shortName.toLowerCase() === "us") return "EN"
                         return (display || shortName).toUpperCase().slice(0, 3)
                     }
                     layoutDescription: currentLayout?.longName?.trim() || layoutLabel || I18n.strings.keyboardLayouts

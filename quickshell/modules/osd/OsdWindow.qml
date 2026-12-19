@@ -157,7 +157,8 @@ ShellWindow {
             const current = list[idx]
             const display = current?.displayName?.trim() || ""
             const shortName = current?.shortName?.trim() || ""
-            const code = (!display && shortName.toLowerCase() === "us") ? "A" : (display || shortName).toUpperCase().slice(0, 3)
+            const code = ((!display || display.toLowerCase() === "us") && shortName.toLowerCase() === "us")
+                ? "EN" : (display || shortName).toUpperCase().slice(0, 3)
             const title = current?.longName?.trim() || display || shortName
             if (!title) return
             osd.showLayout(code, title)
@@ -258,7 +259,7 @@ ShellWindow {
             spacing: Theme.space.m
 
             Rectangle {
-                Layout.preferredWidth: Math.max(26, badgeLabel.implicitWidth + 10)
+                Layout.preferredWidth: Math.max(28, Math.ceil(badgeLabel.implicitWidth) + 8)
                 Layout.preferredHeight: 20
                 radius: Theme.radius.control
                 color: Theme.palette.text.label
