@@ -12,8 +12,11 @@ ShellWindow {
 
     property bool armed: false
     property bool active: false
+    // "meter" = classic Sequoia 200x200 square with 16 segments; "layout" = compact layout pill.
+    property string mode: "meter"
     property string symbol: "volumeMedium"
     property string label: ""
+    property string badge: ""
     property string detail: ""
     property real level: -1
     property bool muted: false
@@ -26,13 +29,14 @@ ShellWindow {
     property var lastDisplayBrightness: ({})
 
     readonly property ShellScreen targetScreen: ScreenService.activeScreen ?? ScreenService.connectedScreens[0] ?? null
+    readonly property int filledSegments: muted ? 0 : Math.max(0, Math.min(16, Math.round(level * 16)))
 
     screen: targetScreen
     visible: targetScreen !== null && (active || card.opacity > 0)
     anchors { bottom: true }
-    margins { bottom: 112 }
-    implicitWidth: 236
-    implicitHeight: 84
+    margins { bottom: 140 }
+    implicitWidth: 224
+    implicitHeight: 204
     exclusionMode: ExclusionMode.Ignore
     layer: WlrLayer.Overlay
     namespace: "sequoia-osd"
@@ -40,13 +44,28 @@ ShellWindow {
     mask: Region {}
     BackgroundEffect.blurRegion: visible && card.opacity > 0 ? card.blurRegion : null
 
-    function show(nextSymbol: string, nextLabel: string, nextDetail: string, nextLevel: real, isMuted: bool): void {
+    function showMeter(nextSymbol: string, nextLabel: string, nextDetail: string, nextLevel: real, isMuted: bool): void {
         if (!armed || !targetScreen) return
+        mode = "meter"
         symbol = nextSymbol
         label = nextLabel
+        badge = ""
         detail = nextDetail
         level = nextLevel
         muted = isMuted
+        active = true
+        hideTimer.restart()
+    }
+
+    function showLayout(nextBadge: string, nextLabel: string): void {
+        if (!armed || !targetScreen) return
+        mode = "layout"
+        symbol = "keyboard"
+        badge = nextBadge
+        label = nextLabel
+        detail = ""
+        level = -1
+        muted = false
         active = true
         hideTimer.restart()
     }
@@ -82,7 +101,7 @@ ShellWindow {
             if (AudioService.volume === osd.lastVolume) return
             osd.lastVolume = AudioService.volume
             const isMuted = !!AudioService.audio.muted
-            osd.show(
+            osd.showMeter(
                 AudioService.volumeIcon,
                 I18n.strings.volume,
                 isMuted ? I18n.strings.mutedState : AudioService.volume + "%",
@@ -99,7 +118,7 @@ ShellWindow {
             const isMuted = !!AudioService.audio.muted
             if (isMuted === osd.lastMuted) return
             osd.lastMuted = isMuted
-            osd.show(
+            osd.showMeter(
                 AudioService.volumeIcon,
                 I18n.strings.volume,
                 isMuted ? I18n.strings.mutedState : AudioService.volume + "%",
@@ -116,7 +135,7 @@ ShellWindow {
             const isMuted = !!AudioService.inputAudio.muted
             if (isMuted === osd.lastInputMuted) return
             osd.lastInputMuted = isMuted
-            osd.show(
+            osd.showMeter(
                 isMuted ? "microphoneMuted" : "microphone",
                 I18n.strings.soundInput,
                 isMuted ? I18n.strings.mutedState : I18n.strings.unmutedState,
@@ -136,9 +155,12 @@ ShellWindow {
             const list = SystemStatus.keyboard.layoutsList
             if (!list || list.length < 2) return
             const current = list[idx]
-            const title = current?.longName?.trim() || current?.displayName?.trim() || current?.shortName?.trim() || ""
+            const display = current?.displayName?.trim() || ""
+            const shortName = current?.shortName?.trim() || ""
+            const code = (!display && shortName.toLowerCase() === "us") ? "A" : (display || shortName).toUpperCase().slice(0, 3)
+            const title = current?.longName?.trim() || display || shortName
             if (!title) return
-            osd.show("keyboard", title, "", -1, false)
+            osd.showLayout(code, title)
         }
     }
 
@@ -150,7 +172,7 @@ ShellWindow {
             if (val === osd.lastKbdBrightness) return
             osd.lastKbdBrightness = val
             const pct = Math.round(val * 100 / HardwareControls.kbdBacklightMax)
-            osd.show("brightness", I18n.strings.keyboardBacklight, pct + "%", val / HardwareControls.kbdBacklightMax, false)
+            osd.showMeter("brightness", I18n.strings.keyboardBacklight, pct + "%", val / HardwareControls.kbdBacklightMax, false)
         }
     }
 
@@ -166,7 +188,7 @@ ShellWindow {
                 osd.lastDisplayBrightness[displayName] = brightness
                 if (!osd.armed || prev === undefined || prev === brightness || maxBrightness <= 0) return
                 const ratio = Math.max(0, Math.min(1, brightness / maxBrightness))
-                osd.show("brightness", I18n.strings.brightness, Math.round(ratio * 100) + "%", ratio, false)
+                osd.showMeter("brightness", I18n.strings.brightness, Math.round(ratio * 100) + "%", ratio, false)
             }
             Component.onCompleted: osd.lastDisplayBrightness[displayName] = brightness
         }
@@ -174,55 +196,88 @@ ShellWindow {
 
     GlassSurface {
         id: card
-        anchors.centerIn: parent
-        width: osd.implicitWidth - 12
-        height: osd.level >= 0 ? 68 : 50
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: osd.mode === "layout" ? 216 : 200
+        height: osd.mode === "layout" ? 56 : 200
         opacity: osd.active ? 1 : 0
         windowOrigin: Qt.point(x, y)
         Behavior on opacity { NumberAnimation { duration: Theme.motion.quick; easing.type: Easing.OutCubic } }
 
-        ColumnLayout {
-            anchors { fill: parent; leftMargin: Theme.space.l; rightMargin: Theme.space.l; topMargin: Theme.space.m; bottomMargin: Theme.space.m }
-            spacing: Theme.space.s
+        // Classic macOS Sequoia 200x200 square OSD with centered glyph and 16 discrete segments.
+        Item {
+            anchors.fill: parent
+            visible: osd.mode === "meter"
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.space.m
+            StatusSymbol {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: osd.level >= 0 ? -12 : -8
+                symbol: osd.symbol
+                scale: 4.5
+                opacity: osd.muted ? 0.6 : 0.92
+            }
 
-                StatusSymbol {
-                    symbol: osd.symbol
-                    opacity: osd.muted ? 0.55 : 1
-                }
+            // 16-segment discrete meter bar (matches real Sequoia OSDUIHelper).
+            Rectangle {
+                visible: osd.level >= 0
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20; bottomMargin: 20 }
+                height: 8
+                color: Theme.materials.floatingInputTint
 
-                ShellText {
-                    Layout.fillWidth: true
-                    text: osd.label
-                    role: ShellText.Section
-                    elide: Text.ElideRight
-                }
-
-                ShellText {
-                    visible: osd.detail.length > 0
-                    text: osd.detail
-                    role: ShellText.Supporting
-                    color: Theme.palette.text.secondaryLabel
+                Row {
+                    anchors { fill: parent; margins: 1 }
+                    spacing: 1
+                    Repeater {
+                        model: 16
+                        Rectangle {
+                            required property int index
+                            width: Math.max(1, (parent.width - 15) / 16)
+                            height: parent.height
+                            color: index < osd.filledSegments ? Theme.palette.text.label : "transparent"
+                        }
+                    }
                 }
             }
 
-            Rectangle {
-                visible: osd.level >= 0
-                Layout.fillWidth: true
-                Layout.preferredHeight: 6
-                radius: height / 2
-                color: Theme.palette.control.track
+            // Status caption for non-metered events (e.g. microphone mute/unmute).
+            ShellText {
+                visible: osd.level < 0 && osd.detail.length > 0
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 18 }
+                text: osd.detail
+                role: ShellText.Section
+                horizontalAlignment: Text.AlignHCenter
+                color: Theme.palette.text.secondaryLabel
+                elide: Text.ElideRight
+            }
+        }
 
-                Rectangle {
-                    width: osd.muted ? 0 : parent.width * Math.max(0, Math.min(1, osd.level))
-                    height: parent.height
-                    radius: height / 2
-                    color: Theme.palette.text.document
-                    Behavior on width { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
+        // Compact pill for keyboard layout switch.
+        RowLayout {
+            visible: osd.mode === "layout"
+            anchors { fill: parent; leftMargin: Theme.space.l; rightMargin: Theme.space.l }
+            spacing: Theme.space.m
+
+            Rectangle {
+                Layout.preferredWidth: Math.max(26, badgeLabel.implicitWidth + 10)
+                Layout.preferredHeight: 20
+                radius: Theme.radius.control
+                color: Theme.palette.text.label
+
+                ShellText {
+                    id: badgeLabel
+                    anchors.centerIn: parent
+                    text: osd.badge
+                    role: ShellText.Caption
+                    font.weight: Theme.type.weight.bold
+                    color: Theme.palette.surface.content
                 }
+            }
+
+            ShellText {
+                Layout.fillWidth: true
+                text: osd.label
+                role: ShellText.Section
+                elide: Text.ElideRight
             }
         }
     }

@@ -15,6 +15,7 @@ singleton NotificationService 1.0 NotificationService.qml
 singleton PopupFocus 1.0 PopupFocus.qml
 singleton RemovableDevices 1.0 RemovableDevices.qml
 ServiceProcess 1.0 ServiceProcess.qml
+singleton SystemInfo 1.0 SystemInfo.qml
 singleton SystemState 1.0 SystemState.qml
 singleton SystemStatus 1.0 SystemStatus.qml
 singleton TaskService 1.0 TaskService.qml

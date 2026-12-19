@@ -28,6 +28,10 @@ let
     (shellHelper "shell-keep-awake" "keep-awake.py")
     (shellHelper "shell-removable-devices" "removable-devices.py")
     (shellHelper "shell-system-controls" "system-controls.py")
+    (pkgs.writeShellScriptBin "shell-system-info" ''
+      export PATH="${lib.makeBinPath [ pkgs.pciutils ]}:$PATH"
+      exec ${shellPython}/bin/python3 ${shellHelpers}/system-info.py "$@"
+    '')
     (shellHelper "shell-system-state" "system-state.py")
     (shellHelper "dock-indicators" "indicators.py")
   ];

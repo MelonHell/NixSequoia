@@ -6,6 +6,7 @@ import Quickshell.Io
 import Sequoia.Launcher
 import qs.design
 import qs.settings
+import qs.modules.about
 import qs.modules.dock
 import qs.modules.bar
 import qs.modules.osd
@@ -42,7 +43,18 @@ ShellRoot {
         spotlight.openOn(output, mode)
     }
 
-    Spotlight { id: spotlight }
+    Spotlight {
+        id: spotlight
+        onAboutRequested: targetScreen => aboutWindow.openOn(targetScreen)
+        onForceQuitRequested: targetScreen => forceQuitWindow.openOn(targetScreen)
+    }
+    AboutWindow { id: aboutWindow }
+    ForceQuitWindow { id: forceQuitWindow }
+
+    IpcHandler {
+        target: "about"
+        function open(): void { aboutWindow.openOn(ScreenService.activeScreen) }
+    }
 
     IpcHandler {
         target: "spotlight"
@@ -73,8 +85,8 @@ ShellRoot {
                 screen: display.modelData
                 onApplicationsRequested: shell.openSpotlight(display.modelData, "apps")
                 onSearchRequested: shell.openSpotlight(display.modelData, "search")
-                onAboutRequested: ApplicationLauncher.launch("org.kde.kinfocenter")
-                onForceQuitRequested: ApplicationLauncher.launch("org.kde.plasma-systemmonitor")
+                onAboutRequested: aboutWindow.openOn(display.modelData)
+                onForceQuitRequested: forceQuitWindow.openOn(display.modelData)
             }
             DockWindow {
                 screen: display.modelData

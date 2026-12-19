@@ -9,6 +9,8 @@ import qs.services
 
 Scope {
     id: search
+    signal aboutRequested()
+    signal forceQuitRequested()
     property string query: ""
     property bool active: true
     property string mode: "search"
@@ -117,6 +119,24 @@ Scope {
                 keywords: ["logout", "log out", "sign out", "выйти", "завершить сеанс"]
             })
         }
+        list.push({
+            id: "command:about",
+            kind: "command",
+            action: "about",
+            title: I18n.strings.aboutComputer,
+            subtitle: I18n.strings.spotlightCommand,
+            icon: "hwinfo",
+            keywords: ["about", "mac", "computer", "specs", "hardware", "об этом компьютере", "характеристики"]
+        })
+        list.push({
+            id: "command:forcequit",
+            kind: "command",
+            action: "forceQuit",
+            title: I18n.strings.forceQuit,
+            subtitle: I18n.strings.spotlightCommand,
+            icon: "process-stop",
+            keywords: ["force quit", "kill", "task manager", "завершить принудительно"]
+        })
         list.push({
             id: "command:dnd",
             kind: "command",
@@ -375,6 +395,8 @@ Scope {
             case "restart": session.requestReboot(SessionManagement.ForcePrompt); return true
             case "shutdown": session.requestShutdown(SessionManagement.ForcePrompt); return true
             case "logout": session.requestLogout(SessionManagement.ForcePrompt); return true
+            case "about": search.aboutRequested(); return true
+            case "forceQuit": search.forceQuitRequested(); return true
             case "toggleDnd": NotificationService.toggleQuiet(); return true
             case "toggleNightLight": HardwareControls.setNightLight(!HardwareControls.nightLightEnabled); return true
             default: return false

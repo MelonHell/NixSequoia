@@ -9,6 +9,8 @@ import qs.services
 
 ShellWindow {
     id: spotlight
+    signal aboutRequested(ShellScreen targetScreen)
+    signal forceQuitRequested(ShellScreen targetScreen)
     property ShellScreen targetScreen
     property string mode: "search"
     readonly property bool applicationsOnly: mode === "apps"
@@ -162,6 +164,8 @@ ShellWindow {
         query: search.text
         active: spotlight.visible
         mode: spotlight.mode
+        onAboutRequested: spotlight.aboutRequested(spotlight.targetScreen)
+        onForceQuitRequested: spotlight.forceQuitRequested(spotlight.targetScreen)
     }
 
 
