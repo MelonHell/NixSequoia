@@ -31,10 +31,13 @@ let
         NoiseStrength = blur.noise;
       };
     };
-    kdeglobals.KDE = {
-      LookAndFeelPackage = lookAndFeelId;
-      AutomaticLookAndFeel = false;
-      inherit widgetStyle;
+    kdeglobals = {
+      KDE = {
+        LookAndFeelPackage = lookAndFeelId;
+        AutomaticLookAndFeel = false;
+        inherit widgetStyle;
+      };
+      Icons.Theme = iconTheme;
     };
     ksplashrc.KSplash.Theme = lookAndFeelId;
     "Kvantum/kvantum.kvconfig".General.theme = kvantumTheme;
@@ -56,7 +59,6 @@ let
     };
     kdeglobals = {
       General.ColorScheme = colorScheme;
-      Icons.Theme = iconTheme;
     };
     kcminputrc.Mouse.cursorTheme = cursorTheme;
     plasmarc.Theme.name = plasmaStyle;
