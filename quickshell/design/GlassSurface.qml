@@ -76,7 +76,7 @@ Item {
         visible: !surface.software && surface.width > 0 && surface.height > 0
         anchors.fill: parent
         property var cornerMask: coverage
-        property color tint: Theme.glass(Theme.palette.surface.sidebar, true)
+        property color tint: Theme.glass(Theme.materials.glassSurface, true)
         property color stroke: Theme.materials.dock.insideStroke
         property real strokeAlpha: Theme.materials.dock.additiveStroke ? 0 : stroke.a
         property vector2d surfaceSize: Qt.vector2d(surface.width, surface.height)
@@ -87,7 +87,7 @@ Item {
         anchors.fill: parent
         visible: surface.software
         radius: 16 * surface.cornerScale
-        color: Theme.palette.surface.sidebar
+        color: Theme.materials.glassSurface
         border.color: Theme.materials.dock.insideStroke
     }
 }

@@ -7,11 +7,12 @@ Rectangle {
     id: surface
     enum Blur { Off, Popup, Window }
     property int blur: PopupSurface.Popup
-    property color tint: Theme.palette.surface.popover
+    property bool dense: false
+    property color tint: Theme.materials.glassSurface
     property alias popupOnly: popupBlur.popupOnly
 
     radius: Theme.metrics.menuRadius
-    color: Theme.glass(tint, blur !== PopupSurface.Off)
+    color: dense ? Theme.menuGlass(tint, blur !== PopupSurface.Off) : Theme.glass(tint, blur !== PopupSurface.Off)
     border.color: Theme.palette.state.strongBorder
     PopupBlur { id: popupBlur; visible: surface.blur === PopupSurface.Popup; anchors.fill: parent; radius: parent.radius }
 }

@@ -23,7 +23,7 @@ Rectangle {
     property bool scrubbing: false
 
     radius: Theme.radius.popover
-    color: Theme.materials.floatingControlFill
+    color: Theme.materials.bentoCardFill
     border.width: 1
     border.color: Theme.palette.state.border
     implicitHeight: content.implicitHeight + Theme.space.m * 2

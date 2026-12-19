@@ -42,7 +42,8 @@ Controls.Menu {
     }
     delegate: ShellMenuItem {}
     background: PopupSurface {
-        tint: Theme.palette.surface.menu
+        dense: true
+        tint: Theme.materials.glassSurface
         blur: menu.blurred ? PopupSurface.Popup : PopupSurface.Off
         PopupOpener {
             opener: menu.opener

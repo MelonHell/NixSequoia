@@ -14,7 +14,7 @@ Controls.Dialog {
     palette: Theme.controls
     font.family: Theme.type.family
     font.pixelSize: Theme.type.body
-    background: PopupSurface {}
+    background: PopupSurface { dense: true }
     // The window title already carries the question.
     header: null
     contentItem: ShellText {

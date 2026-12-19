@@ -13,6 +13,7 @@ Controls.Popup {
     property bool suppressEscape: false
     // Without chrome the popup draws no surface and keeps the content flush with its edges.
     property bool chrome: true
+    property bool dense: true
     property bool scrollable: false
     property real maxContentHeight: 350
     property real bodySpacing: 7
@@ -44,6 +45,7 @@ Controls.Popup {
 
     readonly property Component surface: Component {
         PopupSurface {
+            dense: popup.dense
             PopupOpener {
                 opener: popup.anchorItem?.button ?? null
                 active: popup.closeOnOpener && popup.visible && !!popup.anchorItem?.button

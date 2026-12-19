@@ -48,7 +48,6 @@ DockMenu {
 
     background: Callout {
         radius: Theme.metrics.menuRadius
-        tint: Theme.palette.surface.menu
         blurred: true
         tailX: menu.taskTile.tooltipAnchor.x - menu.x
     }

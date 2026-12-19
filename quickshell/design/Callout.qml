@@ -12,7 +12,7 @@ Item {
     // The extra outer stroke that lifts a floating bubble off what is under it.
     property bool shadow: false
     property bool blurred: false
-    property color tint: Theme.palette.surface.popover
+    property color tint: Theme.materials.glassSurface
     readonly property int tailHeight: Theme.size.tail
     readonly property real bodyHeight: height - tailHeight
     readonly property real tail: Math.max(tailMargin, Math.min(width - tailMargin, tailX))
@@ -61,7 +61,7 @@ Item {
         Outline {
             strokeWidth: 1
             strokeColor: Theme.palette.state.strongBorder
-            fillColor: Theme.glass(callout.tint, callout.blurred)
+            fillColor: Theme.menuGlass(callout.tint, callout.blurred)
         }
     }
 }

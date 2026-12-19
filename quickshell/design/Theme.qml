@@ -18,6 +18,7 @@ QtObject {
     readonly property var materials: highContrast ? Object.assign({}, scheme.materials, {
         menuBarTint: scheme.highContrast.menuBarTint,
         glassTintOpacity: scheme.highContrast.glassTintOpacity,
+        menuGlassOpacity: scheme.highContrast.glassTintOpacity,
         unblurredPopupOpacity: scheme.highContrast.glassTintOpacity
     }) : scheme.materials
     readonly property var fonts: Appearance.default.fonts
@@ -44,6 +45,9 @@ QtObject {
     // The one fill formula of glass and popup surfaces: a surface role at the tint of its blur state.
     function glass(role: color, blurred: bool): color {
         return Qt.alpha(role, blurred ? materials.glassTintOpacity : materials.unblurredPopupOpacity)
+    }
+    function menuGlass(role: color, blurred: bool): color {
+        return Qt.alpha(role, blurred ? materials.menuGlassOpacity : materials.unblurredPopupOpacity)
     }
     // Qt.font() always sets the weight, which hides the per-control default of a style:
     // use it only where the weight is chosen on purpose, otherwise set font.family and font.pixelSize.

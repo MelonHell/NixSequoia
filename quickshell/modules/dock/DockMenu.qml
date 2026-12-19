@@ -8,7 +8,6 @@ ShellMenu {
     bottomPadding: contentPadding + Theme.size.tail
 
     background: Callout {
-        tint: Theme.palette.surface.menu
         radius: Theme.metrics.menuRadius
         blurred: menu.blurred
         shadow: true

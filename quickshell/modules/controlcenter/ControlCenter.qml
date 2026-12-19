@@ -14,6 +14,7 @@ StatusPopover {
     property string page: "overview"
 
     anchorItem: opener
+    dense: false
     scrollable: true
     preferredWidth: 326
     maxContentHeight: 540
@@ -55,7 +56,7 @@ StatusPopover {
 
     component BentoCard: Rectangle {
         radius: Theme.radius.popover
-        color: Theme.materials.floatingControlFill
+        color: Theme.materials.bentoCardFill
         border.width: 1
         border.color: Theme.palette.state.border
     }

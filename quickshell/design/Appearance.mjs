@@ -56,7 +56,7 @@ export default {
     "cursorSize": 24,
     "blur": {
       "strength": 15,
-      "saturation": 100,
+      "saturation": 170,
       "noise": 0
     },
     "windowFrame": {
@@ -199,7 +199,7 @@ export default {
         "state": {
           "separator": "#1AFFFFFF",
           "border": "#14FFFFFF",
-          "strongBorder": "#26FFFFFF",
+          "strongBorder": "#33FFFFFF",
           "hover": "#0FFFFFFF",
           "pressed": "#1AFFFFFF",
           "dolphinPlacesContentShadow": "#4D000000",
@@ -208,15 +208,18 @@ export default {
       },
       "materials": {
         "dock": {
-          "insideStroke": "#1A1A1A",
+          "insideStroke": "#262626",
           "separatorStroke": "#0D0D0D",
           "additiveStroke": true,
           "runningIndicator": "#8CFFFFFF",
           "badgeShadow": "#40000000"
         },
-        "menuBarTint": "#2E000000",
-        "glassTintOpacity": 0.4,
+        "glassSurface": "#2E2E2E",
+        "menuBarTint": "#5C0C0C0C",
+        "glassTintOpacity": 0.44,
+        "menuGlassOpacity": 0.63,
         "unblurredPopupOpacity": 0.95,
+        "bentoCardFill": "#572E2E2E",
         "floatingControlFill": "#20FFFFFF",
         "floatingInputTint": "#28000000"
       },
@@ -314,7 +317,7 @@ export default {
         "state": {
           "separator": "#1A000000",
           "border": "#14000000",
-          "strongBorder": "#26000000",
+          "strongBorder": "#33000000",
           "hover": "#0D000000",
           "pressed": "#1A000000",
           "dolphinPlacesContentShadow": "#26FFFFFF",
@@ -329,9 +332,12 @@ export default {
           "runningIndicator": "#8C000000",
           "badgeShadow": "#33000000"
         },
-        "menuBarTint": "#59FFFFFF",
+        "glassSurface": "#F2F2F2",
+        "menuBarTint": "#66FFFFFF",
         "glassTintOpacity": 0.62,
+        "menuGlassOpacity": 0.76,
         "unblurredPopupOpacity": 0.96,
+        "bentoCardFill": "#80FFFFFF",
         "floatingControlFill": "#14000000",
         "floatingInputTint": "#12000000"
       },

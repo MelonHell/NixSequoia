@@ -26,7 +26,7 @@ PopupWindow {
         id: popupSurface
         anchors.fill: parent
         radius: Theme.metrics.popupRadius
-        tint: Theme.palette.surface.menu
+        dense: true
         blur: PopupSurface.Window
         PopupOpener {
             opener: popup.owner
