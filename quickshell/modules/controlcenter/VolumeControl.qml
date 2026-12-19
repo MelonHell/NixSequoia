@@ -17,6 +17,7 @@ RowLayout {
     LevelSlider {
         Layout.fillWidth: true
         title: enabled ? (control.input ? I18n.strings.inputVolumeLevel : I18n.strings.volumeLevel).arg(control.percent) : control.label
+        symbol: control.input ? (control.audio?.muted ? "microphoneMuted" : "microphone") : AudioService.volumeIcon
         accessibleName: control.label
         maximum: 100
         stepSize: 1

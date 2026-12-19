@@ -55,6 +55,8 @@ ColumnLayout {
 
             text: modelData.name || modelData.address
             selected: modelData.connected
+            leadingSymbol: "bluetooth"
+            leadingActive: modelData.connected
             enabled: page.radioOn && !page.powerChanging && !BluetoothService.pendingDevice && !changing && !modelData.blocked
             detail: modelData.blocked ? I18n.strings.bluetoothDeviceBlocked
                 : changing ? (leaving ? I18n.strings.disconnecting : I18n.strings.connecting)

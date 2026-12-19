@@ -84,6 +84,9 @@ ColumnLayout {
             visible: !page.passwordNetwork
             text: modelData.name
             selected: modelData.connected
+            leadingSymbol: "wifi"
+            leadingActive: modelData.connected
+            trailingSymbol: modelData.security !== WifiSecurityType.Open ? "lock" : ""
             enabled: page.radioOn && !NetworkStatus.pendingNetwork && !modelData.stateChanging
             detail: changing ? (leaving ? I18n.strings.disconnecting : I18n.strings.connecting)
                 : selected ? (page.confirmNetwork === modelData ? I18n.strings.disconnectConfirm : I18n.strings.connected)

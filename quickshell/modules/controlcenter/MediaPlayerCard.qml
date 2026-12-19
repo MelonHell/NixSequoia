@@ -22,8 +22,9 @@ Rectangle {
     property real displayPosition: 0
     property bool scrubbing: false
 
-    radius: Theme.radius.field
+    radius: Theme.radius.popover
     color: Theme.materials.floatingControlFill
+    border.width: 1
     border.color: Theme.palette.state.border
     implicitHeight: content.implicitHeight + Theme.space.m * 2
 
