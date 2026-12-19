@@ -38,7 +38,7 @@ modules = [
 | `sequoia.apps.firefox.enable` | `true` | Применять оформление Sequoia к Firefox (при включённом `programs.firefox.enable`). |
 | `sequoia.apps.dolphin.enable` | `true` | Устанавливать патченный Dolphin и оформление панели мест. |
 | `sequoia.apps.telegram.enable` | `false` | Устанавливать тему Sequoia для AyuGram Telegram. |
-| `sequoia.icons.style` | `"sequoia"` | База дизайна иконок: `"sequoia"` (`WhiteSur` + классический squircle) или `"tahoe"` (`MacTahoe` + Liquid Glass squircle с fallback на `WhiteSur`). |
+| `sequoia.icons.style` | `"sequoia"` | База дизайна иконок: `"sequoia"` (`WhiteSur` + классический squircle) или `"tahoe"` (`MacTahoe` + унифицированные плитки `MacOS-Like` + Tahoe corner-glass squircle). |
 | `sequoia.icons.autoWrapMissing` | `false` | Автоматически оборачивать непокрытые базовой темой иконки приложений в squircle при сборке NixOS. |
 | `sequoia.icons.overrides` | `{}` | Переопределения иконок по имени `Icon=` из `.desktop`: `alias`, `source` (SVG/PNG/ICNS) или `generate` (процедурная сборка squircle). |
 

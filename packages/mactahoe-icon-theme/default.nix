@@ -5,19 +5,20 @@
   gtk3,
   hicolor-icon-theme,
   jdupes,
-  boldPanelIcons ? false,
-  themeVariants ? [ "default" ],
 }:
 
 stdenvNoCC.mkDerivation {
   pname = "mactahoe-icon-theme";
-  version = "2026-09-10";
+  version = "2026-11-28";
 
+  # Built from Scrimas/MacOS-Like (MacTahoe + unified prebuilt Light app tiles:
+  # consistent Tahoe shadow, warm light tiles, brand gradients and corner glass rim
+  # across all app icons, paired with MacTahoe-dark system/symbolic icons).
   src = fetchFromGitHub {
-    owner = "vinceliuice";
-    repo = "MacTahoe-icon-theme";
-    rev = "839848b9a8a38a92a6936e30c4abe35cc6f2546d";
-    hash = "sha256-NAahlBOYub0QlqkYStamoCbyWh+H5JG/iFm4Ws9EU3A=";
+    owner = "Scrimas";
+    repo = "MacOS-Like";
+    rev = "a5f16dac25accc3b491b041c4d8bd1dd72141a56";
+    hash = "sha256-pbimUY8OxW00O8rSyPVjMWOo+uGI4iEJHNs+JhzEYUk=";
   };
 
   nativeBuildInputs = [
@@ -31,30 +32,37 @@ stdenvNoCC.mkDerivation {
   dontRewriteSymlinks = true;
   dontDropIconThemeCache = true;
 
-  postPatch = ''
-    patchShebangs install.sh
-  '';
-
   installPhase = ''
     runHook preInstall
 
-    ./install.sh --dest "$out/share/icons" \
-      --name MacTahoe \
-      --theme ${toString themeVariants} \
-      ${lib.optionalString boldPanelIcons "--bold"}
+    mkdir -p "$out/share/icons"
+    cp -a vendor/MacTahoe vendor/MacTahoe-dark "$out/share/icons/"
+    chmod -R u+w "$out/share/icons"
 
+    # Drop bundled cursors (apple-cursor provides the system cursor theme).
+    rm -rf \
+      "$out/share/icons/MacTahoe/cursors" \
+      "$out/share/icons/MacTahoe/cursors_scalable" \
+      "$out/share/icons/MacTahoe-dark/cursors" \
+      "$out/share/icons/MacTahoe-dark/cursors_scalable"
+
+    # Overlay Scrimas/MacOS-Like unified Light Tahoe app tiles onto MacTahoe/apps/scalable.
+    # MacTahoe-dark/apps/scalable symlinks to ../../MacTahoe/apps/scalable, so both variants
+    # get consistent non-darkened Tahoe app icons while keeping dark symbolic/UI icons in -dark.
+    cp -f prebuilt/Light/apps/scalable/*.svg "$out/share/icons/MacTahoe/apps/scalable/"
+
+    find "$out/share/icons" -xtype l -delete
     jdupes --link-soft --recurse "$out/share"
+
+    gtk-update-icon-cache --quiet --force "$out/share/icons/MacTahoe"
+    gtk-update-icon-cache --quiet --force "$out/share/icons/MacTahoe-dark"
 
     runHook postInstall
   '';
 
-  postFixup = ''
-    find "$out/share/icons" -xtype l -delete
-  '';
-
   meta = {
-    description = "macOS Tahoe icon theme for Linux desktops";
-    homepage = "https://github.com/vinceliuice/MacTahoe-icon-theme";
+    description = "Unified macOS Tahoe icon theme (MacTahoe + MacOS-Like prebuilt Light tiles)";
+    homepage = "https://github.com/Scrimas/MacOS-Like";
     license = lib.licenses.gpl3Plus;
     platforms = lib.platforms.linux;
   };

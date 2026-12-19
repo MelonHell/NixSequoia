@@ -40,14 +40,14 @@ let
   whitesurVariant = if isDark then "WhiteSur-dark" else "WhiteSur";
   mactahoeVariant = if isDark then "MacTahoe-dark" else "MacTahoe";
   breezeVariant = if isDark then "breeze-dark" else "breeze";
-  iconInherits = lib.optional useTahoe mactahoeVariant ++ [
-    whitesurVariant
+  baseIconVariant = if useTahoe then mactahoeVariant else whitesurVariant;
+  baseIconPackage = if useTahoe then mactahoeIcons else whitesurIcons;
+  iconInherits = [
+    baseIconVariant
     breezeVariant
     "hicolor"
   ];
-  baseThemeDirs = lib.optional useTahoe "${mactahoeIcons}/share/icons/${mactahoeVariant}" ++ [
-    "${whitesurIcons}/share/icons/${whitesurVariant}"
-  ];
+  baseThemeDirs = [ "${baseIconPackage}/share/icons/${baseIconVariant}" ];
   sequoiaIcons = pkgs.callPackage ../packages/sequoia-icons {
     themeName = sequoiaTheme.iconTheme;
     inherit (iconsCfg)
@@ -92,9 +92,8 @@ in
     (pkgs.libsForQt5.qtstyleplugin-kvantum.override { qt6Kvantum = kvantumThemes; })
     pkgs.qt6Packages.qtstyleplugin-kvantum
     (pkgs.callPackage ../packages/kde-rounded-corners { })
-    whitesurIcons
+    baseIconPackage
   ]
-  ++ lib.optional useTahoe mactahoeIcons
   ++ lib.optional config.sequoia.sddm.enable loginScreen;
 
   services.displayManager.sddm = lib.mkIf config.sequoia.sddm.enable {
