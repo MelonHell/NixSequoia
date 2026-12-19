@@ -191,6 +191,7 @@ def main() -> int:
     dark: bool = bool(manifest["dark"])
     inherits: list[str] = manifest["inherits"]
     base_theme_dirs = [Path(p) for p in manifest["baseThemeDirs"]]
+    dark_apps_dir = Path(manifest["darkAppsDir"]) if manifest.get("darkAppsDir") else None
     overrides: dict = manifest.get("overrides", {})
     auto_wrap: bool = bool(manifest.get("autoWrapMissing", False))
     scan_dirs = [Path(p) for p in manifest.get("scanDirs", [])]
@@ -212,22 +213,44 @@ def main() -> int:
     # 1. Explicit declarative overrides
     for icon_name, spec in sorted(overrides.items()):
         alias = spec.get("alias")
+        variant = spec.get("variant")
         source = spec.get("source")
         gen = spec.get("generate")
-        chosen = sum(1 for x in (alias, source, gen) if x is not None)
+
+        has_base_lookup = alias is not None or variant is not None
+        chosen = sum(1 for x in (has_base_lookup, source is not None, gen is not None) if x)
         if chosen != 1:
             raise ValueError(
                 f"sequoia.icons.overrides.{icon_name!r} must specify exactly one of "
-                f"'alias', 'source', or 'generate' (got {chosen})"
+                f"'alias'/'variant', 'source', or 'generate'"
             )
 
-        if alias is not None:
-            target = base_icons.get(alias)
+        if has_base_lookup:
+            lookup = alias or icon_name
+            target = base_icons.get(lookup)
             if target is None:
                 raise KeyError(
-                    f"sequoia.icons.overrides.{icon_name!r}.alias = {alias!r} "
+                    f"sequoia.icons.overrides.{icon_name!r} lookup {lookup!r} "
                     f"was not found in base icon themes: {[str(p) for p in base_theme_dirs]}"
                 )
+            if variant == "dark":
+                if dark_apps_dir and dark_apps_dir.is_dir():
+                    real_name = target.resolve().name
+                    cand = dark_apps_dir / real_name
+                    if not cand.is_file():
+                        cand = dark_apps_dir / f"{lookup}.svg"
+                    if cand.is_file():
+                        target = cand
+                    else:
+                        print(
+                            f"sequoia-icons: no dark variant for {icon_name!r} ({real_name}), using base icon",
+                            file=sys.stderr,
+                        )
+                else:
+                    print(
+                        f"sequoia-icons: variant='dark' for {icon_name!r} requires style='tahoe'; using base icon",
+                        file=sys.stderr,
+                    )
             ext = target.suffix.lower()
             dst_dir = scalable_dir if ext == ".svg" else png_dir
             os.symlink(target, dst_dir / f"{icon_name}{ext}")

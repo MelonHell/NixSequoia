@@ -50,6 +50,7 @@ sequoia.icons = {
   autoWrapMissing = true;
   overrides = {
     "com.discord.libdiscord".alias = "discord";
+    "vscode".variant = "dark"; # тёмная плитка из MacOS-Like prebuilt/Dark (для style = "tahoe")
     "happ".source = ./icons/happ.icns;
     "modrinth".macosIcons = {
       id = "H1OizYjA9A"; # или url = "https://macosicons.com/icon/modrinth-H1OizYjA9A"

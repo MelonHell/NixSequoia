@@ -51,6 +51,11 @@ stdenvNoCC.mkDerivation {
     # get consistent non-darkened Tahoe app icons while keeping dark symbolic/UI icons in -dark.
     cp -f prebuilt/Light/apps/scalable/*.svg "$out/share/icons/MacTahoe/apps/scalable/"
 
+    # Also ship MacOS-Like prebuilt Dark app tiles so individual apps can opt into dark tiles
+    # via `sequoia.icons.overrides.<icon>.variant = "dark"`.
+    mkdir -p "$out/share/sequoia/tahoe-dark-apps"
+    cp -f prebuilt/Dark/apps/scalable/*.svg "$out/share/sequoia/tahoe-dark-apps/"
+
     find "$out/share/icons" -xtype l -delete
     jdupes --link-soft --recurse "$out/share"
 

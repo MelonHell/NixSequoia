@@ -81,6 +81,11 @@ in
                 default = null;
                 description = "Name of an existing icon in the base icon theme to symlink.";
               };
+              variant = lib.mkOption {
+                type = lib.types.nullOr (lib.types.enum [ "dark" ]);
+                default = null;
+                description = "Select the dark tile variant from MacOS-Like prebuilt/Dark (when style = 'tahoe'). Can be used alone or with alias.";
+              };
               source = lib.mkOption {
                 type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
                 default = null;

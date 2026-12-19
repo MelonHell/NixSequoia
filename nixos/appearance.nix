@@ -39,17 +39,18 @@ let
   resolvedOverrides = lib.mapAttrs (
     name: spec:
     let
+      hasBaseLookup = spec.alias != null || spec.variant != null;
       chosen = lib.length (
-        lib.filter (x: x != null) [
-          spec.alias
-          spec.source
-          spec.generate
-          spec.macosIcons
+        lib.filter lib.id [
+          hasBaseLookup
+          (spec.source != null)
+          (spec.generate != null)
+          (spec.macosIcons != null)
         ]
       );
     in
     if chosen != 1 then
-      throw "sequoia.icons.overrides.${name} must set exactly one of alias, source, generate, or macosIcons"
+      throw "sequoia.icons.overrides.${name} must set exactly one of alias/variant, source, generate, or macosIcons"
     else if spec.macosIcons != null then
       let
         mi = spec.macosIcons;
@@ -60,6 +61,7 @@ let
       if mi.normalize then
         {
           alias = null;
+          variant = null;
           source = null;
           generate = {
             foreground = fetched;
@@ -75,6 +77,7 @@ let
       else
         {
           alias = null;
+          variant = null;
           source = fetched;
           generate = null;
         }
@@ -105,6 +108,7 @@ let
     dark = isDark;
     inherits = iconInherits;
     inherit baseThemeDirs;
+    darkAppsDir = if useTahoe then "${mactahoeIcons}/share/sequoia/tahoe-dark-apps" else null;
     scanDirs = lib.optionals iconsCfg.autoWrapMissing (
       [ "${config.system.path}/share" ] ++ iconsCfg.extraScanPaths
     );

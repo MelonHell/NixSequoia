@@ -12,6 +12,7 @@
   dark ? true,
   inherits,
   baseThemeDirs,
+  darkAppsDir ? null,
   overrides ? { },
   autoWrapMissing ? false,
   scanDirs ? [ ],
@@ -29,6 +30,7 @@ let
         dark
         inherits
         baseThemeDirs
+        darkAppsDir
         overrides
         autoWrapMissing
         scanDirs
