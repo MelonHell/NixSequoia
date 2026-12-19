@@ -15,6 +15,7 @@ ShellWindow {
     signal searchRequested()
     signal aboutRequested()
     signal forceQuitRequested()
+    signal powerDialogRequested(string action)
     anchors { top: true; left: true; right: true }
     // Keep the popup anchor's transparent row inside the layer surface.
     implicitHeight: Theme.metrics.menuBarHeight + 1
@@ -88,6 +89,7 @@ ShellWindow {
                 onApplicationsRequested: panel.applicationsRequested()
                 onAboutRequested: panel.aboutRequested()
                 onForceQuitRequested: panel.forceQuitRequested()
+                onPowerDialogRequested: action => panel.powerDialogRequested(action)
                 onImplicitWidthChanged: {
                     const maxScroll = Math.max(0, implicitWidth - headings.width)
                     if (headings.contentX > maxScroll) headings.contentX = maxScroll

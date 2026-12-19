@@ -50,10 +50,18 @@ ShellRoot {
     }
     AboutWindow { id: aboutWindow }
     ForceQuitWindow { id: forceQuitWindow }
+    PowerDialog { id: powerDialog }
 
     IpcHandler {
         target: "about"
         function open(): void { aboutWindow.openOn(ScreenService.activeScreen) }
+    }
+
+    IpcHandler {
+        target: "power"
+        function restart(): void { powerDialog.openOn(ScreenService.activeScreen, "restart") }
+        function shutdown(): void { powerDialog.openOn(ScreenService.activeScreen, "shutdown") }
+        function logout(): void { powerDialog.openOn(ScreenService.activeScreen, "logout") }
     }
 
     IpcHandler {
@@ -87,6 +95,7 @@ ShellRoot {
                 onSearchRequested: shell.openSpotlight(display.modelData, "search")
                 onAboutRequested: aboutWindow.openOn(display.modelData)
                 onForceQuitRequested: forceQuitWindow.openOn(display.modelData)
+                onPowerDialogRequested: action => powerDialog.openOn(display.modelData, action)
             }
             DockWindow {
                 screen: display.modelData

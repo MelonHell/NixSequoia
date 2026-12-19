@@ -14,6 +14,7 @@ Controls.MenuBar {
     signal applicationsRequested()
     signal aboutRequested()
     signal forceQuitRequested()
+    signal powerDialogRequested(string action)
     readonly property string userName: Quickshell.env("USER") || ""
     background: null
     padding: 0
@@ -135,14 +136,14 @@ Controls.MenuBar {
         ShellMenuItem { text: I18n.strings.forceQuitMenu; onTriggered: bar.forceQuitRequested() }
         ShellMenuSeparator {}
         SessionItem { available: session.canSuspend; text: I18n.strings.sleep; onTriggered: { PopupFocus.forget(); session.suspend() } }
-        SessionItem { available: session.canReboot; text: I18n.strings.restart; onTriggered: { PopupFocus.forget(); session.requestReboot(SessionManagement.ForcePrompt) } }
-        SessionItem { available: session.canShutdown; text: I18n.strings.shutDown; onTriggered: { PopupFocus.forget(); session.requestShutdown(SessionManagement.ForcePrompt) } }
+        SessionItem { available: session.canReboot; text: I18n.strings.restart; onTriggered: { PopupFocus.forget(); bar.powerDialogRequested("restart") } }
+        SessionItem { available: session.canShutdown; text: I18n.strings.shutDown; onTriggered: { PopupFocus.forget(); bar.powerDialogRequested("shutdown") } }
         ShellMenuSeparator {}
         SessionItem { available: session.canLock; text: I18n.strings.lockScreen; onTriggered: { PopupFocus.forget(); session.lock() } }
         SessionItem {
             available: session.canLogout
             text: bar.userName ? I18n.strings.logOutUser.arg(bar.userName) : I18n.strings.logOut
-            onTriggered: { PopupFocus.forget(); session.requestLogout(SessionManagement.ForcePrompt) }
+            onTriggered: { PopupFocus.forget(); bar.powerDialogRequested("logout") }
         }
     }
     ShellMenu {
