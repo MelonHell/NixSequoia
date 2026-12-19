@@ -159,7 +159,6 @@ let
       };
     in
     replaceVars template (lib.getAttrs placeholders values);
-  kvantumCompatibility = ./kvantum + "/${scheme.assets.kvantumCompatibility}";
   kvantumPalette = writeText "sequoia-kvantum-colors.json" (
     builtins.toJSON (
       lib.concatMapAttrs (name: color: {
@@ -255,12 +254,11 @@ runCommand "sequoia-theme"
   }
   ''
     install -Dm644 ${palette} "$out/share/color-schemes/${colorScheme}.colors"
-    install -Dm644 ${./kvantum/LICENSE} "$out/share/doc/sequoia-theme/Kvantum-LICENSE"
 
     kvantum="$out/share/Kvantum/${kvantumTheme}"
     install -Dm644 ${kvantumConfig} "$kvantum/${kvantumTheme}.kvconfig"
     python3 ${./kvantum/generate.py} "$kvantum/${kvantumTheme}.svg" \
-      --compatibility ${kvantumCompatibility} --palette ${kvantumPalette}
+      --palette ${kvantumPalette}
 
     python3 -B ${plasmaStyleSource}/generate.py "$out/share/plasma/desktoptheme/${plasmaStyle}"
 

@@ -1,5 +1,5 @@
 [%General]
-author=Vince Liuice and Sequoia contributors
+author=NixSequoia contributors
 comment=Sequoia @themeTone@ widgets with translucent surfaces
 x11drag=all
 alt_mnemonic=true

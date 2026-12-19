@@ -138,7 +138,6 @@ export default {
         "colorScheme": "MacSequoiaDark",
         "gtkTheme": "Sequoia-Dark",
         "kvantumTheme": "Sequoia-Dark",
-        "kvantumCompatibility": "macsequoia-compat.svg",
         "plasmaStyleDirectory": "plasma-style",
         "wallpaper": {
           "metadata": "wallpaper.json",
@@ -256,7 +255,6 @@ export default {
         "colorScheme": "MacSequoiaLight",
         "gtkTheme": "Sequoia-Light",
         "kvantumTheme": "Sequoia-Light",
-        "kvantumCompatibility": "macsequoia-compat.svg",
         "plasmaStyleDirectory": "plasma-style",
         "wallpaper": {
           "metadata": "wallpaper.json",
