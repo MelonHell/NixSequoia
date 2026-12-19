@@ -155,23 +155,21 @@ ShellWindow {
         return -1
     }
 
-    function startTaskDrag(from, iconSource, pitch, canDetach, sceneX, sceneY) {
-        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
+    function startTaskDrag(from, iconSource, pitch, canDetach, localX, localY) {
         dragIcon = iconSource
         dragPitch = pitch
         dragCanDetach = canDetach
-        dragLocalX = local.x
-        dragLocalY = local.y
+        dragLocalX = localX
+        dragLocalY = localY
         dragSourceIndex = from
         dragTargetIndex = from
     }
 
-    function updateTaskDrag(from, sceneX, sceneY) {
-        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
-        dragLocalX = local.x
-        dragLocalY = local.y
+    function updateTaskDrag(from, localX, localY) {
+        dragLocalX = localX
+        dragLocalY = localY
         dragSourceIndex = from
-        dragTargetIndex = dragDetaching ? from : taskTargetIndex(local.x)
+        dragTargetIndex = dragDetaching ? from : taskTargetIndex(localX)
     }
 
     function cancelTaskDrag() {
@@ -182,12 +180,11 @@ ShellWindow {
         dragCanDetach = false
     }
 
-    function finishTaskDrag(from, sceneX, sceneY) {
-        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
-        dragLocalX = local.x
-        dragLocalY = local.y
+    function finishTaskDrag(from, localX, localY) {
+        dragLocalX = localX
+        dragLocalY = localY
         const detaching = dragDetaching
-        const targetIndex = detaching ? -1 : taskTargetIndex(local.x)
+        const targetIndex = detaching ? -1 : taskTargetIndex(localX)
         cancelTaskDrag()
         if (detaching) {
             const idx = TaskService.tasks.makeModelIndex(from)

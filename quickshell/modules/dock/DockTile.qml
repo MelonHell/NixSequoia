@@ -33,10 +33,10 @@ Item {
     property LazyLoader lazyPreview
     signal activated(int button, int modifiers)
     signal scrolled(int direction)
-    signal dragStarted(real sceneX, real sceneY)
-    signal dragMoved(real sceneX, real sceneY)
+    signal dragStarted(real localX, real localY)
+    signal dragMoved(real localX, real localY)
     signal dragCancelled()
-    signal reordered(real sceneX, real sceneY)
+    signal reordered(real localX, real localY)
     signal filesDropped(var urls)
 
     readonly property bool hovered: mouse.containsMouse
@@ -202,14 +202,14 @@ Item {
         property bool pixelWheel: false
         onPressed: event => {
             if (event.button === Qt.RightButton) dock.rememberPointerFocus()
-            const p = mapToGlobal(event.x, event.y)
+            const p = mapToItem(dock.contentItem, event.x, event.y)
             startX = p.x
             startY = p.y
             dragging = false
         }
         onPositionChanged: event => {
             if (tile.reorderable && (pressedButtons & Qt.LeftButton)) {
-                const p = mapToGlobal(event.x, event.y)
+                const p = mapToItem(dock.contentItem, event.x, event.y)
                 if (!dragging && Math.hypot(p.x - startX, p.y - startY) >= Qt.styleHints.startDragDistance) {
                     dragging = true
                     dock.closePreviews(null)
@@ -222,7 +222,7 @@ Item {
             if (event.button === Qt.RightButton) {
                 tile.showMenu(event.modifiers)
             } else if (dragging) {
-                const p = mapToGlobal(event.x, event.y)
+                const p = mapToItem(dock.contentItem, event.x, event.y)
                 dragging = false
                 tile.reordered(p.x, p.y)
             } else if (containsMouse) {

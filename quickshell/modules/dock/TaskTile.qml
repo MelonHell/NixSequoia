@@ -142,10 +142,10 @@ DockTile {
         }
         tasks.requestOpenUrls(task(), urls)
     }
-    onDragStarted: (sceneX, sceneY) => dock.startTaskDrag(index, icon, width, pinned, sceneX, sceneY)
-    onDragMoved: (sceneX, sceneY) => dock.updateTaskDrag(index, sceneX, sceneY)
+    onDragStarted: (localX, localY) => dock.startTaskDrag(index, icon, dock.metrics.pitch, pinned, localX, localY)
+    onDragMoved: (localX, localY) => dock.updateTaskDrag(index, localX, localY)
     onDragCancelled: dock.cancelTaskDrag()
-    onReordered: (sceneX, sceneY) => dock.finishTaskDrag(index, sceneX, sceneY)
+    onReordered: (localX, localY) => dock.finishTaskDrag(index, localX, localY)
 
     function showWindows() {
         dock.closePreviews(tile)

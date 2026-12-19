@@ -75,7 +75,7 @@ Singleton {
         groupMode: TaskManager.TasksModel.GroupApplications
         groupingWindowTasksThreshold: -1
         sortMode: TaskManager.TasksModel.SortManual
-        separateLaunchers: true
+        separateLaunchers: false
         launchInPlace: true
         hideActivatedLaunchers: true
 
