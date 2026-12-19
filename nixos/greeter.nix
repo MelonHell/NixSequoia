@@ -82,9 +82,14 @@ lib.mkIf useGreetd {
   };
 
   # Unlock KWallet automatically on login (greetd opens PAM before XDG_SESSION_TYPE is set, so forceRun is needed).
-  security.pam.services.greetd.kwallet = {
-    enable = lib.mkDefault true;
-    forceRun = lib.mkDefault true;
+  # Disable fprintAuth on greetd: like macOS Login Window after boot, login requires the password (also needed for KWallet)
+  # and avoids blocking for 30s waiting on fprintd after the user already typed their password.
+  security.pam.services.greetd = {
+    fprintAuth = lib.mkDefault false;
+    kwallet = {
+      enable = lib.mkDefault true;
+      forceRun = lib.mkDefault true;
+    };
   };
 
   # Allow the local greeter seat to suspend, reboot, or shut down without a password prompt.

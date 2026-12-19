@@ -1,6 +1,8 @@
 {
   lib,
   librsvg,
+  plymouth,
+  python3,
   runCommand,
 }:
 
@@ -38,7 +40,10 @@ let
 in
 runCommand "sequoia-plymouth"
   {
-    nativeBuildInputs = [ librsvg ];
+    nativeBuildInputs = [
+      librsvg
+      python3
+    ];
     meta = {
       description = "Minimalist macOS Sequoia-style Plymouth boot splash theme";
       platforms = lib.platforms.linux;
@@ -67,4 +72,16 @@ runCommand "sequoia-plymouth"
     cp ${./sequoia.script} "$themeDir/sequoia.script"
     substitute ${./sequoia.plymouth} "$themeDir/sequoia.plymouth" \
       --replace-fail "@out@" "$out"
+
+    # Validate Plymouth script syntax directly with Plymouth's own script.so parser.
+    python3 - "$themeDir/sequoia.script" "${plymouth}/lib/plymouth/script.so" <<'PY'
+    import ctypes, sys
+    script_path, plugin_path = sys.argv[1], sys.argv[2]
+    lib = ctypes.CDLL(plugin_path)
+    lib.script_parse_file.argtypes = [ctypes.c_char_p]
+    lib.script_parse_file.restype = ctypes.c_void_p
+    ast = lib.script_parse_file(script_path.encode("utf-8"))
+    if not ast:
+        sys.exit(f"Plymouth script_parse_file failed for {script_path}")
+    PY
   ''

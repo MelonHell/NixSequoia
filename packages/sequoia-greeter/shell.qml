@@ -177,7 +177,7 @@ ShellRoot {
                 const pwd = root.pendingPassword
                 root.pendingPassword = ""
                 Greetd.respond(pwd)
-            } else if (error && message) {
+            } else if (message) {
                 root.errorText = message
             }
         }

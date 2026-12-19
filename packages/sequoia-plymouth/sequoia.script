@@ -5,6 +5,8 @@
 Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
 Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
 
+screen_x = Window.GetX();
+screen_y = Window.GetY();
 screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();
 
@@ -27,15 +29,15 @@ if (bullet_size < 6) bullet_size = 6;
 logo_raw = Image("logo.png");
 logo_img = logo_raw.Scale(logo_size, logo_size);
 logo_sprite = Sprite(logo_img);
-logo_x = Math.Int((screen_w - logo_size) / 2);
-logo_y = Math.Int(screen_h * 0.44 - logo_size / 2);
+logo_x = screen_x + Math.Int((screen_w - logo_size) / 2);
+logo_y = screen_y + Math.Int(screen_h * 0.44 - logo_size / 2);
 logo_sprite.SetPosition(logo_x, logo_y, 10);
 
 # Progress bar placed cleanly below the emblem.
 track_raw = Image("bar-track.png");
 track_img = track_raw.Scale(bar_w, bar_h);
 track_sprite = Sprite(track_img);
-bar_x = Math.Int((screen_w - bar_w) / 2);
+bar_x = screen_x + Math.Int((screen_w - bar_w) / 2);
 bar_y = Math.Int(logo_y + logo_size + 72 * scale);
 track_sprite.SetPosition(bar_x, bar_y, 10);
 
@@ -48,7 +50,7 @@ fill_sprite.SetPosition(bar_x, bar_y, 11);
 pw_box_raw = Image("password-box.png");
 pw_box_img = pw_box_raw.Scale(box_w, box_h);
 pw_box_sprite = Sprite(pw_box_img);
-pw_box_x = Math.Int((screen_w - box_w) / 2);
+pw_box_x = screen_x + Math.Int((screen_w - box_w) / 2);
 pw_box_y = Math.Int(logo_y + logo_size + 58 * scale);
 pw_box_sprite.SetPosition(pw_box_x, pw_box_y, 20);
 pw_box_sprite.SetOpacity(0);
@@ -110,7 +112,7 @@ fun display_password_callback(prompt, bullets) {
         prompt_img = Image.Text(prompt, 0.72, 0.72, 0.75, 1.0, "Sans 11");
         pw_prompt_sprite.SetImage(prompt_img);
         pw_prompt_sprite.SetPosition(
-            Math.Int((screen_w - prompt_img.GetWidth()) / 2),
+            screen_x + Math.Int((screen_w - prompt_img.GetWidth()) / 2),
             Math.Int(pw_box_y + box_h + 14 * scale),
             20
         );
@@ -124,7 +126,10 @@ fun display_password_callback(prompt, bullets) {
     count = bullets;
     if (count > max_visible) count = max_visible;
     spacing = Math.Int(bullet_size * 1.6);
-    total_w = count > 0 ? (count - 1) * spacing + bullet_size : 0;
+    total_w = 0;
+    if (count > 0) {
+        total_w = (count - 1) * spacing + bullet_size;
+    }
     start_x = Math.Int(pw_box_x + (box_w - total_w) / 2);
     bullet_y = Math.Int(pw_box_y + (box_h - bullet_size) / 2);
 
