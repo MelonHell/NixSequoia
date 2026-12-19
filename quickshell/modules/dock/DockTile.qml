@@ -102,7 +102,7 @@ Item {
         roundToIconSize: false
         Loader { anchors.fill: parent; sourceComponent: tile.artwork }
         animated: false
-        opacity: tile.dragging ? 0.55 : 1
+        opacity: tile.dragging ? 0.55 : (tile.menu?.visible ?? false) ? 0.65 : 1
         scale: tile.dragging ? 1.06 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.motion.instant } }
         Behavior on scale { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }

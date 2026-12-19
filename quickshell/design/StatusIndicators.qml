@@ -76,24 +76,26 @@ RowLayout {
         selected: indicators.layoutSelected
         onClicked: indicators.layoutRequested(keyboard)
 
-        contentItem: RowLayout {
-            spacing: 6
+        contentItem: Item {
+            implicitWidth: Math.max(22, layoutPillText.implicitWidth + 8)
+            implicitHeight: 15
 
-            Caption { visible: text.length > 0; text: indicators.layoutLabel }
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.implicitWidth
+                height: 15
+                radius: 3
+                color: indicators.foreground
 
-            Shape {
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 10
-
-                ShapePath {
-                    strokeColor: indicators.foreground
-                    strokeWidth: 1
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    PathSvg {
-                        path: "M1.75 0.75 H14.25 Q15.25 0.75 15.25 1.75 V8.25 Q15.25 9.25 14.25 9.25 H1.75 Q0.75 9.25 0.75 8.25 V1.75 Q0.75 0.75 1.75 0.75 Z M3.5 3 h0.6 m2.5 0 h0.6 m2.5 0 h0.6 m2.5 0 h0.6 M3.5 5 h0.6 m2.5 0 h0.6 m2.5 0 h0.6 m2.5 0 h0.6 M5 7 h6"
-                    }
+                Text {
+                    id: layoutPillText
+                    anchors.centerIn: parent
+                    text: indicators.layoutLabel
+                    textFormat: Text.PlainText
+                    font.family: Theme.type.family
+                    font.pixelSize: Theme.type.caption
+                    font.weight: Font.Bold
+                    color: Theme.palette.surface.content
                 }
             }
         }
@@ -131,8 +133,8 @@ RowLayout {
                         width: (parent.width - 4) * Math.max(0, Math.min(100, indicators.batteryPercent)) / 100
                         height: parent.height - 4
                         radius: 1
-                        color: indicators.batteryCharging ? Theme.palette.system.green
-                            : indicators.batteryLow ? Theme.palette.system.red : indicators.foreground
+                        color: indicators.batteryLow && !indicators.batteryCharging
+                            ? Theme.palette.system.red : indicators.foreground
                     }
                 }
 
@@ -140,14 +142,20 @@ RowLayout {
                     visible: indicators.batteryCharging
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: -1.5
-                    width: 8
-                    height: 10
+                    width: 10
+                    height: 12
                     ShapePath {
-                        strokeColor: indicators.foreground
-                        strokeWidth: 1.2
-                        fillColor: indicators.foreground
+                        strokeColor: Theme.palette.surface.content
+                        strokeWidth: 2.2
+                        fillColor: "transparent"
                         joinStyle: ShapePath.RoundJoin
-                        PathSvg { path: "M 4.8,0.8 L 1.8,5.4 H 4.2 L 3.2,9.2 L 6.4,4.5 H 4 Z" }
+                        PathSvg { path: "M 5.8,0.8 L 2.2,6.2 H 5.0 L 3.8,11.2 L 7.8,5.4 H 5.0 Z" }
+                    }
+                    ShapePath {
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        fillColor: indicators.foreground
+                        PathSvg { path: "M 5.8,0.8 L 2.2,6.2 H 5.0 L 3.8,11.2 L 7.8,5.4 H 5.0 Z" }
                     }
                 }
 

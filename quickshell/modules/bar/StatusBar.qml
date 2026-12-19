@@ -13,6 +13,8 @@ ShellWindow {
     id: panel
     signal applicationsRequested()
     signal searchRequested()
+    signal aboutRequested()
+    signal forceQuitRequested()
     anchors { top: true; left: true; right: true }
     // Keep the popup anchor's transparent row inside the layer surface.
     implicitHeight: Theme.metrics.menuBarHeight + 1
@@ -84,6 +86,8 @@ ShellWindow {
                 id: appBar
                 popupController: popupController
                 onApplicationsRequested: panel.applicationsRequested()
+                onAboutRequested: panel.aboutRequested()
+                onForceQuitRequested: panel.forceQuitRequested()
                 onImplicitWidthChanged: {
                     const maxScroll = Math.max(0, implicitWidth - headings.width)
                     if (headings.contentX > maxScroll) headings.contentX = maxScroll
@@ -122,8 +126,8 @@ ShellWindow {
                     layoutLabel: {
                         const display = currentLayout?.displayName?.trim() || ""
                         const shortName = currentLayout?.shortName?.trim() || ""
-                        if (!display && shortName.toLowerCase() === "us") return "U.S."
-                        return (display || shortName).toUpperCase()
+                        if (!display && shortName.toLowerCase() === "us") return "A"
+                        return (display || shortName).toUpperCase().slice(0, 3)
                     }
                     layoutDescription: currentLayout?.longName?.trim() || layoutLabel || I18n.strings.keyboardLayouts
                     layoutAccessibleName: layoutLabel
@@ -226,6 +230,27 @@ ShellWindow {
                     text: I18n.strings.controlCenter
                     selected: controlCenter.visible && controlCenter.opener === anchor
                     onClicked: controlCenter.toggleFrom(anchor, "overview")
+                    readonly property color captureDotColor: CaptureActivity.details.screen.length > 0
+                        ? Theme.palette.system.blue
+                        : CaptureActivity.details.camera.length > 0
+                            ? Theme.palette.system.green
+                            : Theme.palette.system.orange
+                    contentItem: Item {
+                        implicitWidth: CaptureActivity.active ? 25 : 17
+                        StatusSymbol {
+                            x: 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            symbol: "controls"
+                        }
+                        Rectangle {
+                            visible: CaptureActivity.active
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            width: 5
+                            height: 5
+                            radius: height / 2
+                            color: controlButton.captureDotColor
+                        }
+                    }
                     popover: ControlCenter {
                         id: controlCenter
                         defaultAnchor: controlButton.anchor

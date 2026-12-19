@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic as Controls
 import Quickshell
 import Quickshell.Wayland
+import org.kde.kirigami as Kirigami
 import qs.design
 import qs.i18n
 import qs.services
@@ -233,7 +234,7 @@ ShellWindow {
             const count = finder.results.length
             return count ? Math.min(maxBodyHeight, count * resultRowHeight) : emptyBodyHeight
         }
-        width: Math.min(624, Math.max(1, viewportWidth - 32))
+        width: Math.min(600, Math.max(1, viewportWidth - 32))
         height: Math.min(Math.max(1, viewportHeight - y - 16), headerHeight + bodyHeight + (bodyHeight > 0 ? 10 : 0))
         y: Math.max(16, Math.round((viewportHeight - headerHeight - maxBodyHeight - 10) / 2))
         anchors.horizontalCenter: parent.horizontalCenter
@@ -247,12 +248,21 @@ ShellWindow {
             id: search
             variant: ShellTextField.Search
             objectName: "spotlightSearch"
+            readonly property var topResult: spotlight.searching && finder.results.length > 0 ? finder.results[0] : null
+            readonly property string completionSuffix: {
+                if (!topResult || !text || text.includes("\n")) return ""
+                const title = String(topResult.title || "")
+                if (title.toLocaleLowerCase().startsWith(text.toLocaleLowerCase()) && title.length > text.length)
+                    return title.slice(text.length)
+                return ""
+            }
             anchors {
                 left: parent.left; right: parent.right; top: parent.top
                 leftMargin: sheet.inset; rightMargin: sheet.inset
             }
-            height: 54
+            height: 52
             leftPadding: 31
+            rightPadding: topMatchIcon.visible ? 42 : 4
             verticalAlignment: TextInput.AlignVCenter
             placeholderText: spotlight.applicationsOnly ? I18n.strings.searchApplications
                 : spotlight.clipboardMode ? I18n.strings.searchClipboard
@@ -293,6 +303,33 @@ ShellWindow {
                 x: 4
                 scale: 1.25
                 anchors.verticalCenter: parent.verticalCenter
+            }
+
+            TextMetrics {
+                id: queryMetrics
+                font: search.font
+                text: search.text
+            }
+
+            ShellText {
+                visible: search.completionSuffix.length > 0 && !search.inputMethodComposing
+                x: search.leftPadding + queryMetrics.advanceWidth
+                width: Math.max(0, search.width - x - search.rightPadding)
+                anchors.verticalCenter: parent.verticalCenter
+                text: search.completionSuffix
+                font: search.font
+                color: Theme.palette.text.tertiaryLabel
+                elide: Text.ElideRight
+            }
+
+            Kirigami.Icon {
+                id: topMatchIcon
+                visible: !!search.topResult?.icon
+                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                width: 28
+                height: 28
+                source: search.topResult?.icon || ""
+                fallback: "application-x-executable"
             }
         }
 

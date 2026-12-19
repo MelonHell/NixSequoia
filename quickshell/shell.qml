@@ -3,6 +3,7 @@
 import QtQml
 import Quickshell
 import Quickshell.Io
+import Sequoia.Launcher
 import qs.design
 import qs.settings
 import qs.modules.dock
@@ -72,6 +73,8 @@ ShellRoot {
                 screen: display.modelData
                 onApplicationsRequested: shell.openSpotlight(display.modelData, "apps")
                 onSearchRequested: shell.openSpotlight(display.modelData, "search")
+                onAboutRequested: ApplicationLauncher.launch("org.kde.kinfocenter")
+                onForceQuitRequested: ApplicationLauncher.launch("org.kde.plasma-systemmonitor")
             }
             DockWindow {
                 screen: display.modelData

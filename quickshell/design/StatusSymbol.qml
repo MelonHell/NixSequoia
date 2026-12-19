@@ -5,16 +5,21 @@ import QtQuick.Shapes
 Shape {
     id: glyph
     required property string symbol
+    property color color: Theme.palette.text.label
     width: 16
     height: 16
     preferredRendererType: Shape.CurveRenderer
-    readonly property string speaker: "M 1.5,6 H 4 L 7.3,3 V 13 L 4,10 H 1.5 Z"
-    readonly property string innerWave: " M 9.4,6.5 Q 10.8,8 9.4,9.5"
-    readonly property string middleWave: " M 11.3,4.8 Q 14.2,8 11.3,11.2"
+
+    readonly property string speakerFill: "M 1.2,5.8 H 3.9 L 7.4,2.8 V 13.2 L 3.9,10.2 H 1.2 A 0.6,0.6 0 0 1 0.6,9.6 V 6.4 A 0.6,0.6 0 0 1 1.2,5.8 Z"
+    readonly property string innerWave: "M 9.4,6.3 Q 10.9,8 9.4,9.7"
+    readonly property string middleWave: "M 11.4,4.7 Q 13.9,8 11.4,11.3"
+    readonly property string outerWave: "M 13.4,3.1 Q 16.9,8 13.4,12.9"
     readonly property string microphone: "M 6,4 A 2,2 0 0 1 10,4 V 7 A 2,2 0 0 1 6,7 Z M 4,7 A 4,4 0 0 0 12,7 M 8,11 V 14 M 6,14 H 10"
+
+    // Stroked paths rendered at full glyph color.
     readonly property var paths: ({
         search: "M 11,10.8 L 15,14.8 M 12,6.8 A 5.2,5.2 0 1 1 1.6,6.8 A 5.2,5.2 0 1 1 12,6.8",
-        controls: "M 4.2,2.6 H 11.8 A 2.15,2.15 0 1 1 11.8,6.9 H 4.2 A 2.15,2.15 0 1 1 4.2,2.6 Z M 4.2,9.1 H 11.8 A 2.15,2.15 0 1 1 11.8,13.4 H 4.2 A 2.15,2.15 0 1 1 4.2,9.1 Z M 4.5,4.75 h 0.2 M 11.5,11.25 h 0.2",
+        controls: "M 4.4,2.2 H 11.6 A 2.4,2.4 0 1 1 11.6,7.0 H 4.4 A 2.4,2.4 0 1 1 4.4,2.2 Z",
         fileOperations: "M 14.5,8 A 6.5,6.5 0 1 1 1.5,8 A 6.5,6.5 0 1 1 14.5,8 M 8,4.7 V 11.2 M 5.4,8.6 L 8,11.2 L 10.6,8.6",
         close: "M 4.5,4.5 L 11.5,11.5 M 11.5,4.5 L 4.5,11.5",
         chevronLeft: "M 10,3 L 5,8 L 10,13",
@@ -24,11 +29,11 @@ Shape {
         mediaPause: "M 5.5,3.5 V 12.5 M 10.5,3.5 V 12.5",
         mediaNext: "M 3,3.5 L 9,8 L 3,12.5 Z M 11.5,3.5 V 12.5",
         trayOverflow: "M 3,6 L 8,11 L 13,6",
-        volumeZero: glyph.speaker,
-        volumeLow: glyph.speaker + glyph.innerWave,
-        volumeMedium: glyph.speaker + glyph.innerWave + glyph.middleWave,
-        volumeHigh: glyph.speaker + glyph.innerWave + glyph.middleWave + " M 13.1,3.1 Q 17.35,8 13.1,12.9",
-        volumeMuted: glyph.speaker + " M 10.4,6 L 14.4,10 M 14.4,6 L 10.4,10",
+        volumeZero: "",
+        volumeLow: glyph.innerWave,
+        volumeMedium: glyph.innerWave + " " + glyph.middleWave,
+        volumeHigh: glyph.innerWave + " " + glyph.middleWave + " " + glyph.outerWave,
+        volumeMuted: "M 10.4,5.8 L 14.4,10.2 M 14.4,5.8 L 10.4,10.2",
         microphone: glyph.microphone,
         microphoneMuted: glyph.microphone + " M 2,2 L 14,14",
         camera: "M 2,4.5 H 9 A 1,1 0 0 1 10,5.5 V 10.5 A 1,1 0 0 1 9,11.5 H 2 A 1,1 0 0 1 1,10.5 V 5.5 A 1,1 0 0 1 2,4.5 Z M 10,7 L 14.5,4.5 V 11.5 L 10,9",
@@ -38,10 +43,54 @@ Shape {
         bellOff: "M 5,6.5 A 3,3 0 0 1 11,6.5 V 9.5 L 12.5,11.5 H 3.5 L 5,9.5 Z M 6.5,13 A 1.5,1.5 0 0 0 9.5,13 M 2.5,2.5 L 13.5,13.5",
         music: "M 6,12.5 A 1.8,1.5 0 1 1 6,9.5 A 1.8,1.5 0 1 1 6,12.5 M 12.5,11 A 1.8,1.5 0 1 1 12.5,8 A 1.8,1.5 0 1 1 12.5,11 M 7.8,11 V 3.8 L 14.3,2.5 V 9.5",
         brightness: "M 8,5.2 A 2.8,2.8 0 1 0 8,10.8 A 2.8,2.8 0 1 0 8,5.2 M 8,1.5 V 3 M 8,13 V 14.5 M 1.5,8 H 3 M 13,8 H 14.5 M 3.4,3.4 L 4.5,4.5 M 11.5,11.5 L 12.6,12.6 M 12.6,3.4 L 11.5,4.5 M 4.5,11.5 L 3.4,12.6",
-        keyboard: "M 2,4.5 H 14 A 1,1 0 0 1 15,5.5 V 10.5 A 1,1 0 0 1 14,11.5 H 2 A 1,1 0 0 1 1,10.5 V 5.5 A 1,1 0 0 1 2,4.5 Z M 4,7 h 0.4 M 6.5,7 h 0.4 M 9,7 h 0.4 M 11.5,7 h 0.4 M 5,9.5 H 11"
+        keyboard: "M 2,4.5 H 14 A 1,1 0 0 1 15,5.5 V 10.5 A 1,1 0 0 1 14,11.5 H 2 A 1,1 0 0 1 1,10.5 V 5.5 A 1,1 0 0 1 2,4.5 Z M 4,7 h 0.4 M 6.5,7 h 0.4 M 9,7 h 0.4 M 11.5,7 h 0.4 M 5,9.5 H 11",
+        wifi: "M 1.5,5.6 Q 8,0.5 14.5,5.6 M 3.9,8.1 Q 8,4.6 12.1,8.1 M 6.2,10.6 Q 8,9.0 9.8,10.6 M 7.9,13 h 0.2",
+        wired: "M 2,2.5 H 14 V 10 H 2 Z M 8,10 V 13 M 5,13 H 11",
+        bluetooth: "M 5,5 L 11,11 L 8,14 V 2 L 11,5 L 5,11",
+        lock: "M 4.2,7.5 H 11.8 A 1,1 0 0 1 12.8,8.5 V 13 A 1,1 0 0 1 11.8,14 H 4.2 A 1,1 0 0 1 3.2,13 V 8.5 A 1,1 0 0 1 4.2,7.5 Z M 5.5,7.5 V 5.2 A 2.5,2.5 0 0 1 10.5,5.2 V 7.5",
+        keepAwake: "M 3.2,5.5 H 11.2 V 10.2 A 3.2,3.2 0 0 1 8,13.4 H 6.4 A 3.2,3.2 0 0 1 3.2,10.2 Z M 11.2,6.5 H 12.6 A 1.4,1.4 0 0 1 12.6,9.3 H 11.2 M 5.2,2.5 V 3.8 M 8.2,2.5 V 3.8",
+        power: "M 9.2,1.8 L 4.4,8.6 H 8.2 L 6.8,14.2 L 11.6,7.4 H 7.8 Z",
+        soundOutput: "M 3,4.5 A 5,5 0 0 1 13,4.5 M 5.2,6.8 A 2.8,2.8 0 0 1 10.8,6.8 M 8,9.5 L 5,13.5 H 11 Z"
     })
+
+    // Solid filled paths (OddEvenFill enables true transparent cutouts like macOS Control Center bottom toggle).
+    readonly property var filledPaths: ({
+        controls: "M 4.4,3.1 A 1.5,1.5 0 1 0 4.4,6.1 A 1.5,1.5 0 1 0 4.4,3.1 Z "
+            + "M 4.4,8.6 H 11.6 A 2.8,2.8 0 1 1 11.6,14.2 H 4.4 A 2.8,2.8 0 1 1 4.4,8.6 Z "
+            + "M 11.6,9.7 A 1.7,1.7 0 1 0 11.6,13.1 A 1.7,1.7 0 1 0 11.6,9.7 Z",
+        volumeZero: glyph.speakerFill,
+        volumeLow: glyph.speakerFill,
+        volumeMedium: glyph.speakerFill,
+        volumeHigh: glyph.speakerFill,
+        volumeMuted: glyph.speakerFill
+    })
+
+    // Dimmed inactive wave paths (matches Sequoia's 3-wave speaker indicator).
+    readonly property var dimmedPaths: ({
+        volumeZero: glyph.innerWave + " " + glyph.middleWave + " " + glyph.outerWave,
+        volumeLow: glyph.middleWave + " " + glyph.outerWave,
+        volumeMedium: glyph.outerWave
+    })
+
     ShapePath {
-        strokeColor: Theme.palette.text.label
+        strokeColor: "transparent"
+        strokeWidth: 0
+        fillColor: glyph.color
+        fillRule: ShapePath.OddEvenFill
+        PathSvg { path: glyph.filledPaths[glyph.symbol] || "" }
+    }
+
+    ShapePath {
+        strokeColor: Qt.alpha(glyph.color, Theme.metrics.statusIndicators.networkInactiveOpacity)
+        strokeWidth: 1.4
+        capStyle: ShapePath.RoundCap
+        joinStyle: ShapePath.RoundJoin
+        fillColor: "transparent"
+        PathSvg { path: glyph.dimmedPaths[glyph.symbol] || "" }
+    }
+
+    ShapePath {
+        strokeColor: glyph.color
         strokeWidth: 1.5
         capStyle: ShapePath.RoundCap
         joinStyle: ShapePath.RoundJoin

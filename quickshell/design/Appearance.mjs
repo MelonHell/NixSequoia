@@ -7,7 +7,7 @@ export default {
     "mono": "SF Mono",
     "regularPointSize": 10,
     "smallPointSize": 8,
-    "titlePixelSize": 14
+    "titlePixelSize": 13
   },
   "metrics": {
     "type": {
@@ -179,7 +179,7 @@ export default {
           "secondaryLabel": "#8CFFFFFF",
           "tertiaryLabel": "#40FFFFFF",
           "quaternaryLabel": "#1AFFFFFF",
-          "placeholder": "#80FFFFFF",
+          "placeholder": "#3FFFFFFF",
           "document": "#FFFFFF",
           "link": "#419CFF",
           "visitedLink": "#D6A0FF"
@@ -193,7 +193,7 @@ export default {
           "activeBackground": "#0058D0",
           "inactiveBackground": "#464646",
           "dolphinPlacesBackground": "#33FFFFFF",
-          "textBackground": "#004A93",
+          "textBackground": "#3F638B",
           "foreground": "#FFFFFF"
         },
         "state": {
@@ -291,12 +291,12 @@ export default {
         },
         "text": {
           "label": "#D9000000",
-          "secondaryLabel": "#8C000000",
+          "secondaryLabel": "#7F000000",
           "tertiaryLabel": "#45000000",
           "quaternaryLabel": "#1A000000",
-          "placeholder": "#73000000",
+          "placeholder": "#3F000000",
           "document": "#000000",
-          "link": "#0066CC",
+          "link": "#0068DA",
           "visitedLink": "#7B3FB2"
         },
         "control": {

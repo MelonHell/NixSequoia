@@ -12,6 +12,9 @@ Controls.MenuBar {
     id: bar
     required property StatusPopupController popupController
     signal applicationsRequested()
+    signal aboutRequested()
+    signal forceQuitRequested()
+    readonly property string userName: Quickshell.env("USER") || ""
     background: null
     padding: 0
     readonly property int labelGap: Theme.metrics.menuBarLabelGap
@@ -112,7 +115,7 @@ Controls.MenuBar {
     ShellMenu {
         id: systemMenu
         title: "\uf8ff"
-        ShellMenuItem { text: I18n.strings.aboutComputer; onTriggered: ApplicationLauncher.launch("org.kde.kinfocenter") }
+        ShellMenuItem { text: I18n.strings.aboutComputer; onTriggered: bar.aboutRequested() }
         ShellMenuSeparator {}
         ShellMenuItem { text: I18n.strings.systemSettings; onTriggered: ApplicationLauncher.launch("systemsettings") }
         ShellMenuItem { text: I18n.strings.applications; onTriggered: bar.applicationsRequested() }
@@ -123,11 +126,18 @@ Controls.MenuBar {
             onPicked: index => I18n.selectLanguage(I18n.languages[index])
         }
         ShellMenuSeparator {}
+        ShellMenuItem { text: I18n.strings.forceQuitMenu; onTriggered: bar.forceQuitRequested() }
+        ShellMenuSeparator {}
         SessionItem { available: session.canSuspend; text: I18n.strings.sleep; onTriggered: { PopupFocus.forget(); session.suspend() } }
-        SessionItem { available: session.canLock; text: I18n.strings.lockScreen; onTriggered: { PopupFocus.forget(); session.lock() } }
-        SessionItem { available: session.canLogout; text: I18n.strings.logOut; onTriggered: { PopupFocus.forget(); session.requestLogout(SessionManagement.ForcePrompt) } }
         SessionItem { available: session.canReboot; text: I18n.strings.restart; onTriggered: { PopupFocus.forget(); session.requestReboot(SessionManagement.ForcePrompt) } }
         SessionItem { available: session.canShutdown; text: I18n.strings.shutDown; onTriggered: { PopupFocus.forget(); session.requestShutdown(SessionManagement.ForcePrompt) } }
+        ShellMenuSeparator {}
+        SessionItem { available: session.canLock; text: I18n.strings.lockScreen; onTriggered: { PopupFocus.forget(); session.lock() } }
+        SessionItem {
+            available: session.canLogout
+            text: bar.userName ? I18n.strings.logOutUser.arg(bar.userName) : I18n.strings.logOut
+            onTriggered: { PopupFocus.forget(); session.requestLogout(SessionManagement.ForcePrompt) }
+        }
     }
     ShellMenu {
         id: current
