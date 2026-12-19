@@ -12,7 +12,7 @@ in
   config = lib.mkIf config.sequoia.plymouth.enable {
     boot.plymouth = {
       enable = lib.mkDefault true;
-      theme = lib.mkDefault "sequoia";
+      theme = lib.mkOverride 900 "sequoia";
       themePackages = [ sequoiaPlymouth ];
     };
 
