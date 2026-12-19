@@ -66,7 +66,7 @@ Item {
     Item {
         id: centerSlot
         anchors.horizontalCenter: parent.horizontalCenter
-        y: avatar.height + 10
+        y: avatar.height + 13
         width: SessionStyle.layout.authWidth
         height: SessionStyle.layout.authHeight
 
@@ -126,12 +126,14 @@ Item {
                     rightMargin: 4
                 }
                 echoMode: TextInput.Password
-                passwordCharacter: "\u2022"
+                passwordCharacter: "\u25cf"
+                passwordMaskDelay: 0
                 color: SessionStyle.colors.foreground
                 selectionColor: SessionStyle.palette.selection.activeBackground
                 selectedTextColor: SessionStyle.palette.selection.foreground
                 font.family: SessionStyle.fonts.text
-                font.pixelSize: SessionStyle.metrics.type.body
+                font.pixelSize: text.length > 0 ? SessionStyle.layout.authBulletSize : SessionStyle.metrics.type.supporting
+                font.letterSpacing: text.length > 0 ? 1.5 : 0
                 clip: true
                 enabled: !auth.busy
                 onAccepted: {
@@ -217,7 +219,7 @@ Item {
     // Hint / CapsLock / Error line directly below pill
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: centerSlot.y + centerSlot.height + 10
+        y: centerSlot.y + centerSlot.height + 11
         text: {
             const parts = []
             if (auth.capsLockOn) parts.push("Caps Lock")
