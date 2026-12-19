@@ -1,4 +1,4 @@
-    /* ChromeFox's compact panel edge with more space inside each menu row.
+    /* Compact Sequoia panel edge with generous row padding.
        The menu's own scrollbox still controls long lists and submenus. */
     & menupopup:not(menulist > menupopup) {
       --panel-background-color: @menuBackground@;

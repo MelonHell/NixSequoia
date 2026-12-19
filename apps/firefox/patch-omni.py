@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 STYLESHEET = "chrome/browser/skin/classic/browser/browser.css"
 BROWSER_SKIN = PurePosixPath(STYLESHEET).parent
 END_RECORD = struct.Struct("<4s4H2IH")
-SVG_URL = re.compile(rb'url\("(sequoia-buttons|chromefox-icons)/([a-z0-9-]+\.svg)"\)')
+SVG_URL = re.compile(rb'url\("(sequoia-buttons|sequoia-icons)/([a-z0-9-]+\.svg)"\)')
 
 
 def open_omni(path):
@@ -80,12 +80,12 @@ def patch_omni(path, stylesheets, icons):
 
 
 if __name__ == "__main__":
-    directory, manifest, assets, chromefox_icons = map(Path, sys.argv[1:])
+    directory, manifest, assets, toolbar_icons = map(Path, sys.argv[1:])
     resources = json.loads(manifest.read_bytes())
     chrome = Path(resources["archives"]["browser/omni.ja"][STYLESHEET]).read_bytes()
     icons = read_icons(chrome, resources["icons"], {
         "sequoia-buttons": assets,
-        "chromefox-icons": chromefox_icons,
+        "sequoia-icons": toolbar_icons,
     })
     for archive, stylesheets in resources["archives"].items():
         patch_omni(directory / archive, stylesheets, icons if STYLESHEET in stylesheets else {})

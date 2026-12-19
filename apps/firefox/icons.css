@@ -1,34 +1,34 @@
     @media (prefers-contrast: no-preference) {
       & #back-button {
-        list-style-image: url("chromefox-icons/back.svg");
+        list-style-image: url("sequoia-icons/back.svg");
       }
 
       & #forward-button {
-        list-style-image: url("chromefox-icons/forward.svg");
+        list-style-image: url("sequoia-icons/forward.svg");
       }
 
       & #reload-button {
-        list-style-image: url("chromefox-icons/refresh-1x.svg");
+        list-style-image: url("sequoia-icons/refresh.svg");
       }
 
       & #stop-button {
-        list-style-image: url("chromefox-icons/stop-1x.svg");
+        list-style-image: url("sequoia-icons/stop.svg");
       }
 
       /* Keep Firefox's status-specific menu glyphs and badges. */
       & #PanelUI-menu-button:not([badge-status]) {
-        list-style-image: url("chromefox-icons/menu.svg");
+        list-style-image: url("sequoia-icons/menu.svg");
       }
 
       & :is(#tabs-newtab-button, #vertical-tabs-newtab-button, #new-tab-button) {
-        list-style-image: url("chromefox-icons/new-tab.svg");
+        list-style-image: url("sequoia-icons/new-tab.svg");
       }
 
       & :is(#downloads-button, #downloads-indicator-anchor) {
-        list-style-image: url("chromefox-icons/downloads.svg");
+        list-style-image: url("sequoia-icons/downloads.svg");
       }
 
       & #unified-extensions-button {
-        list-style-image: url("chromefox-icons/extension.svg");
+        list-style-image: url("sequoia-icons/extension.svg");
       }
     }

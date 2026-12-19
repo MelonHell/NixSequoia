@@ -23,7 +23,7 @@
 - Набор иконок для приложений и рабочего стола в стиле macOS Big Sur. [WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme)
 - Тема курсоров для Linux с исходниками SVG. [WhiteSur-cursors](https://github.com/vinceliuice/WhiteSur-cursors)
 - Оформление Firefox для Linux. Использовали для сверки оформления кнопок окна. У Firefox, KWin и GTK теперь общие рисунки и размеры кнопок Sequoia. [WhiteSur-firefox-theme](https://github.com/vinceliuice/WhiteSur-firefox-theme/tree/ecc6465e2d30278a0f76604e622e3df8ac08ae1c)
-- Основа темы Firefox. Адаптировали компоновку, адресную строку, меню, значки и встроенные страницы под текущий Firefox и палитру Sequoia. Лицензия и используемые SVG находятся в [apps/firefox/chromefox](apps/firefox/chromefox/). [ChromeFox](https://github.com/0x2e73/ChromeFox/tree/5908cf09cac4ec10484088837950259e1db531e6)
+- Оформление Firefox. Использовали для сверки компоновки вкладок и адресной строки; значки, таблицы стилей и оформление панелей теперь полностью собственные ([apps/firefox/icons](apps/firefox/icons/), [icons.css](apps/firefox/icons.css), [panels.css](apps/firefox/panels.css)). [ChromeFox](https://github.com/0x2e73/ChromeFox/tree/5908cf09cac4ec10484088837950259e1db531e6)
 
 ## Структура Quickshell
 

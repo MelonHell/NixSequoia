@@ -83,8 +83,8 @@ let
     [
       ./layout.css
       ./urlbar.css
-      ./chromefox-panels.css
-      ./chromefox-icons.css
+      ./panels.css
+      ./icons.css
     ]
   ) (builtins.readFile ./sequoia.css);
   renderStylesheet =
@@ -113,15 +113,15 @@ let
         "sequoia-buttons" = lib.concatLists (
           lib.mapAttrsToList (button: map (state: "${button}-${state}.svg")) buttonAssets.states
         );
-        "chromefox-icons" = [
+        "sequoia-icons" = [
           "back.svg"
           "downloads.svg"
           "extension.svg"
           "forward.svg"
           "menu.svg"
           "new-tab.svg"
-          "refresh-1x.svg"
-          "stop-1x.svg"
+          "refresh.svg"
+          "stop.svg"
         ];
       };
     }
@@ -134,8 +134,7 @@ in
         lib.mkDefault (
           pkgs.firefox.overrideAttrs (previous: {
             buildCommand = previous.buildCommand + ''
-              ${pkgs.python3}/bin/python ${./patch-omni.py} "$out/lib/firefox" ${resources} ${buttonAssets}/icons ${./chromefox/icons}
-              install -Dm644 ${./chromefox/LICENSE} "$out/share/doc/sequoia-firefox/ChromeFox-LICENSE"
+              ${pkgs.python3}/bin/python ${./patch-omni.py} "$out/lib/firefox" ${resources} ${buttonAssets}/icons ${./icons}
             '';
           })
         )
