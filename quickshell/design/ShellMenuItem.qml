@@ -15,7 +15,8 @@ Controls.MenuItem {
     // A hidden entry takes no room in the menu.
     height: visible ? implicitHeight : 0
     implicitHeight: Theme.size.menuRow
-    implicitWidth: leftPadding + caption.implicitWidth + rightPadding + (suffix.visible ? suffix.implicitWidth + suffixReserve : 0)
+    implicitWidth: leftPadding + caption.implicitWidth + rightPadding + (trailingWidth > 0 ? trailingWidth + suffixReserve : 0)
+    readonly property real trailingWidth: row.subMenu ? 12 : (suffix.visible ? suffix.implicitWidth : 0)
     leftPadding: markColumnWidth
     rightPadding: trailingPadding
     verticalPadding: 0
@@ -26,17 +27,26 @@ Controls.MenuItem {
     contentItem: Item {
         Text {
             id: caption
-            anchors { left: parent.left; right: suffix.left; rightMargin: suffix.visible ? 12 : 0; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; right: row.subMenu ? subArrow.left : suffix.left; rightMargin: row.trailingWidth > 0 ? 12 : 0; verticalCenter: parent.verticalCenter }
             text: row.text
             textFormat: Text.PlainText
             font: row.font
             color: row.ink
             elide: Text.ElideRight
         }
+        StatusSymbol {
+            id: subArrow
+            visible: !!row.subMenu
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            symbol: "chevronRight"
+            scale: 0.72
+            color: row.ink
+            opacity: row.selected ? 1 : 0.72
+        }
         Text {
             id: suffix
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            text: row.subMenu ? "›" : row.shortcutText
+            text: row.subMenu ? "" : row.shortcutText
             textFormat: Text.PlainText
             visible: text.length > 0
             font: row.font
@@ -47,13 +57,13 @@ Controls.MenuItem {
     background: Rectangle {
         radius: Theme.metrics.controlRadius
         color: row.selected ? Theme.palette.selection.activeBackground : "transparent"
-        Text {
-            width: row.leftPadding
+        StatusSymbol {
+            visible: row.checked
+            x: Math.round((row.leftPadding - width) / 2)
             anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: row.checked ? "✓" : ""
+            symbol: "checkmark"
+            scale: 0.72
             color: row.ink
-            font: row.font
         }
     }
 }

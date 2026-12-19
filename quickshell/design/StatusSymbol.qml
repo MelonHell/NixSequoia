@@ -23,13 +23,14 @@ Shape {
         fileOperations: "M 14.5,8 A 6.5,6.5 0 1 1 1.5,8 A 6.5,6.5 0 1 1 14.5,8 M 8,4.7 V 11.2 M 5.4,8.6 L 8,11.2 L 10.6,8.6",
         close: "M 4.5,4.5 L 11.5,11.5 M 11.5,4.5 L 4.5,11.5",
         minimize: "M 3.5,8 H 12.5",
-        chevronLeft: "M 10,3 L 5,8 L 10,13",
-        chevronRight: "M 6,3 L 11,8 L 6,13",
-        mediaPrevious: "M 13,3.5 L 7,8 L 13,12.5 Z M 4.5,3.5 V 12.5",
-        mediaPlay: "M 5,3 L 12.5,8 L 5,13 Z",
-        mediaPause: "M 5.5,3.5 V 12.5 M 10.5,3.5 V 12.5",
-        mediaNext: "M 3,3.5 L 9,8 L 3,12.5 Z M 11.5,3.5 V 12.5",
-        trayOverflow: "M 3,6 L 8,11 L 13,6",
+        checkmark: "M 3.6,8.4 L 6.4,11.4 L 12.4,4.2",
+        chevronLeft: "M 10,3.8 L 5.8,8 L 10,12.2",
+        chevronRight: "M 6,3.8 L 10.2,8 L 6,12.2",
+        mediaPrevious: "",
+        mediaPlay: "",
+        mediaPause: "",
+        mediaNext: "",
+        trayOverflow: "M 3.8,6 L 8,10.2 L 12.2,6",
         volumeZero: "",
         volumeLow: glyph.innerWave,
         volumeMedium: glyph.innerWave + " " + glyph.middleWave,
@@ -59,6 +60,13 @@ Shape {
         controls: "M 4.4,3.1 A 1.5,1.5 0 1 0 4.4,6.1 A 1.5,1.5 0 1 0 4.4,3.1 Z "
             + "M 4.4,8.6 H 11.6 A 2.8,2.8 0 1 1 11.6,14.2 H 4.4 A 2.8,2.8 0 1 1 4.4,8.6 Z "
             + "M 11.6,9.7 A 1.7,1.7 0 1 0 11.6,13.1 A 1.7,1.7 0 1 0 11.6,9.7 Z",
+        mediaPlay: "M 4.8,3.4 A 0.7,0.7 0 0 1 5.9,2.8 L 13.0,7.4 A 0.7,0.7 0 0 1 13.0,8.6 L 5.9,13.2 A 0.7,0.7 0 0 1 4.8,12.6 Z",
+        mediaPause: "M 4.4,3.6 A 0.8,0.8 0 0 1 5.2,2.8 H 6.4 A 0.8,0.8 0 0 1 7.2,3.6 V 12.4 A 0.8,0.8 0 0 1 6.4,13.2 H 5.2 A 0.8,0.8 0 0 1 4.4,12.4 Z "
+            + "M 8.8,3.6 A 0.8,0.8 0 0 1 9.6,2.8 H 10.8 A 0.8,0.8 0 0 1 11.6,3.6 V 12.4 A 0.8,0.8 0 0 1 10.8,13.2 H 9.6 A 0.8,0.8 0 0 1 8.8,12.4 Z",
+        mediaPrevious: "M 3.2,3.6 A 0.6,0.6 0 0 1 3.8,3.0 H 4.6 A 0.6,0.6 0 0 1 5.2,3.6 V 12.4 A 0.6,0.6 0 0 1 4.6,13.0 H 3.8 A 0.6,0.6 0 0 1 3.2,12.4 Z "
+            + "M 12.8,3.5 A 0.6,0.6 0 0 0 11.9,3.0 L 5.8,7.5 A 0.6,0.6 0 0 0 5.8,8.5 L 11.9,13.0 A 0.6,0.6 0 0 0 12.8,12.5 Z",
+        mediaNext: "M 3.2,3.5 A 0.6,0.6 0 0 1 4.1,3.0 L 10.2,7.5 A 0.6,0.6 0 0 1 10.2,8.5 L 4.1,13.0 A 0.6,0.6 0 0 1 3.2,12.5 Z "
+            + "M 10.8,3.6 A 0.6,0.6 0 0 1 11.4,3.0 H 12.2 A 0.6,0.6 0 0 1 12.8,3.6 V 12.4 A 0.6,0.6 0 0 1 12.2,13.0 H 11.4 A 0.6,0.6 0 0 1 10.8,12.4 Z",
         volumeZero: glyph.speakerFill,
         volumeLow: glyph.speakerFill,
         volumeMedium: glyph.speakerFill,

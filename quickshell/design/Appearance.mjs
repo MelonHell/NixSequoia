@@ -15,7 +15,7 @@ export default {
       "supporting": 12,
       "caption": 11
     },
-    "controlRadius": 4,
+    "controlRadius": 5,
     "menuRadius": 8,
     "menuBarHeight": 24,
     "menuBarBaselineInset": 8,
@@ -97,7 +97,7 @@ export default {
     },
     "size": {
       "menuRow": 22,
-      "scrollBar": 5,
+      "scrollBar": 7,
       "tail": 8,
       "tile": 50
     },
@@ -126,7 +126,7 @@ export default {
       "publish": 60
     },
     "focus": {
-      "ringWidth": 1
+      "ringWidth": 2
     }
   },
   "schemes": {

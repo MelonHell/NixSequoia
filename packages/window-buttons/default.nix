@@ -33,7 +33,14 @@ let
   colors = writeText "sequoia-window-button-colors.json" (
     builtins.toJSON {
       inherit buttons;
-      glyph = surface.content;
+      glyphs = {
+        close = "#990200";
+        minimize = "#985600";
+        maximize = "#006300";
+        restore = "#006300";
+        inactive = "#3C3C3C";
+      };
+      rim = if appearance.scheme.dark then "#1AFFFFFF" else "#29000000";
     }
   );
 in
