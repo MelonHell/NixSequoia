@@ -8,18 +8,19 @@ import qs.design
 import qs.i18n
 import qs.services
 
-ShellWindow {
+FloatingWindow {
     id: dialog
     property ShellScreen targetScreen: null
     property int selectedRow: -1
     property var runningApps: []
 
     visible: false
-    anchors { left: true; right: true; top: true; bottom: true }
-    exclusionMode: ExclusionMode.Ignore
-    layer: WlrLayer.Overlay
-    namespace: "sequoia-force-quit"
-    keyboardFocus: WlrKeyboardFocus.Exclusive
+    color: "transparent"
+    title: I18n.strings.forceQuitTitle
+    implicitWidth: 340
+    implicitHeight: 360
+    minimumSize: Qt.size(340, 360)
+    maximumSize: Qt.size(340, 360)
     BackgroundEffect.blurRegion: visible ? sheet.blurRegion : null
 
     function refreshApps(): void {
@@ -46,6 +47,7 @@ ShellWindow {
         targetScreen = chosen
         screen = chosen
         refreshApps()
+        if (minimized) minimized = false
         visible = true
         sheet.forceActiveFocus()
     }
@@ -54,6 +56,8 @@ ShellWindow {
         visible = false
         targetScreen = null
     }
+
+    onClosed: targetScreen = null
 
     Connections {
         target: TaskService.tasks
@@ -72,26 +76,51 @@ ShellWindow {
         }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: dialog.close()
+    Shortcut {
+        sequence: "Escape"
+        enabled: dialog.visible
+        onActivated: dialog.close()
     }
 
     GlassSurface {
         id: sheet
         focus: true
-        anchors.centerIn: parent
-        width: 340
-        height: 360
-        windowOrigin: Qt.point(x, y)
+        anchors.fill: parent
+        windowOrigin: Qt.point(0, 0)
 
         Keys.onEscapePressed: dialog.close()
 
-        MouseArea { anchors.fill: parent }
+        MouseArea {
+            anchors.fill: parent
+            onPressed: dialog.startSystemMove()
+        }
 
+        // Traffic light window buttons on the right, matching desktop ButtonsOnRight = "IAX" (Minimize, Maximize, Close).
         Row {
-            anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 12 }
+            anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 12 }
             spacing: 8
+            z: 2
+
+            HoverHandler { id: controlsHover }
+
+            Rectangle {
+                width: 12
+                height: 12
+                radius: height / 2
+                color: Theme.palette.system.yellow
+
+                StatusSymbol {
+                    anchors.centerIn: parent
+                    visible: controlsHover.hovered
+                    symbol: "minimize"
+                    scale: 0.55
+                    color: Theme.palette.surface.content
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: dialog.minimized = true }
+            }
+
+            Rectangle { width: 12; height: 12; radius: height / 2; color: Theme.palette.state.strongBorder }
 
             Rectangle {
                 width: 12
@@ -101,21 +130,18 @@ ShellWindow {
 
                 StatusSymbol {
                     anchors.centerIn: parent
-                    visible: closeHover.hovered
+                    visible: controlsHover.hovered
                     symbol: "close"
                     scale: 0.55
                     color: Theme.palette.surface.content
                 }
-                HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: dialog.close() }
             }
-
-            Rectangle { width: 12; height: 12; radius: height / 2; color: Theme.palette.state.strongBorder }
-            Rectangle { width: 12; height: 12; radius: height / 2; color: Theme.palette.state.strongBorder }
         }
 
         ColumnLayout {
-            anchors { fill: parent; topMargin: 12; bottomMargin: 14; leftMargin: 14; rightMargin: 14 }
+            anchors { fill: parent; topMargin: 32; bottomMargin: 14; leftMargin: 14; rightMargin: 14 }
             spacing: Theme.space.m
 
             ShellText {

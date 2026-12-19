@@ -18,6 +18,12 @@ in
       InactiveCornerRadius = radius;
       UseSquircleShape = false;
       UseNativeDecorationShadows = true;
+      DisableRoundMaximize = true;
+      DisableOutlineMaximize = true;
+      DisableRoundFullScreen = true;
+      DisableOutlineFullScreen = true;
+      DisableRoundTile = true;
+      DisableOutlineTile = true;
 
       OutlineThickness = outlineWidth;
       InactiveOutlineThickness = outlineWidth;

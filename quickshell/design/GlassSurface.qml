@@ -24,16 +24,32 @@ Item {
             Math.max(0, Math.round(windowOrigin.y + height) - top))
     }
     readonly property int cornerRows: Math.min(blurBounds.height, Math.ceil(cornerExtent * cornerScale))
-    Path { id: contour; PathSvg { path: surface.outerCorner } }
+
+    function cubicAt(p0: real, p1: real, p2: real, p3: real, t: real): real {
+        const u = 1 - t
+        return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
+    }
 
     function insetAt(y: real): int {
+        if (cornerScale <= 0) return 0
+        const yn = y / cornerScale
+        if (yn >= cornerExtent) return 0
+        if (yn <= 0) return Math.ceil(cornerExtent * cornerScale)
+        let x0, y0, x1, y1, x2, y2, x3, y3
+        if (yn >= 8.736152) {
+            x0 = 0; y0 = 25.6; x1 = 0; y1 = 16.63916; x2 = 0; y2 = 12.15874; x3 = 1.743896; y3 = 8.736152
+        } else if (yn >= 1.743896) {
+            x0 = 1.743896; y0 = 8.736152; x1 = 3.27787; y1 = 5.725559; x2 = 5.725559; y2 = 3.27787; x3 = 8.736152; y3 = 1.743896
+        } else {
+            x0 = 8.736152; y0 = 1.743896; x1 = 12.15874; y1 = 0; x2 = 16.63916; y2 = 0; x3 = 25.6; y3 = 0
+        }
         let low = 0, high = 1
-        for (let i = 0; i < 14; ++i) {
-            const mid = (low + high) / 2
-            if (contour.pointAtPercent(mid).y * cornerScale > y) low = mid
+        for (let i = 0; i < 16; ++i) {
+            const mid = (low + high) * 0.5
+            if (cubicAt(y0, y1, y2, y3, mid) > yn) low = mid
             else high = mid
         }
-        return Math.round(contour.pointAtPercent((low + high) / 2).x * cornerScale)
+        return Math.ceil(cubicAt(x0, x1, x2, x3, (low + high) * 0.5) * cornerScale)
     }
 
     readonly property Region blurRegion: Region {
@@ -49,11 +65,11 @@ Item {
         delegate: Region {
             id: band
             required property int index
-            readonly property int inset: surface.insetAt(index + 0.5)
+            readonly property int inset: surface.insetAt(index + 0.25)
             x: surface.blurBounds.x + inset
             y: surface.blurBounds.y + index
             width: Math.max(0, surface.blurBounds.width - 2 * inset)
-            height: index < surface.cornerRows ? 1 : 0
+            height: index < surface.cornerRows && width > 0 ? 1 : 0
             Region {
                 x: band.x; width: band.width; height: band.height
                 y: surface.blurBounds.y + surface.blurBounds.height - band.index - 1

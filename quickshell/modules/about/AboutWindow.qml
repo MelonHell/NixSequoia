@@ -8,16 +8,17 @@ import qs.design
 import qs.i18n
 import qs.services
 
-ShellWindow {
+FloatingWindow {
     id: about
     property ShellScreen targetScreen: null
 
     visible: false
-    anchors { left: true; right: true; top: true; bottom: true }
-    exclusionMode: ExclusionMode.Ignore
-    layer: WlrLayer.Overlay
-    namespace: "sequoia-about"
-    keyboardFocus: WlrKeyboardFocus.Exclusive
+    color: "transparent"
+    title: I18n.strings.aboutComputer
+    implicitWidth: 284
+    implicitHeight: Math.max(300, Math.ceil(content.implicitHeight) + 52)
+    minimumSize: Qt.size(implicitWidth, implicitHeight)
+    maximumSize: Qt.size(implicitWidth, implicitHeight)
     BackgroundEffect.blurRegion: visible ? sheet.blurRegion : null
 
     readonly property string displaySummary: {
@@ -33,6 +34,7 @@ ShellWindow {
         targetScreen = chosen
         screen = chosen
         SystemInfo.refresh()
+        if (minimized) minimized = false
         visible = true
         sheet.forceActiveFocus()
     }
@@ -42,6 +44,8 @@ ShellWindow {
         targetScreen = null
     }
 
+    onClosed: targetScreen = null
+
     Connections {
         target: ScreenService
         function onConnectedScreensChanged() {
@@ -50,30 +54,60 @@ ShellWindow {
         }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: about.close()
+    Shortcut {
+        sequence: "Escape"
+        enabled: about.visible
+        onActivated: about.close()
     }
 
     GlassSurface {
         id: sheet
         focus: true
-        anchors.centerIn: parent
-        width: 284
-        height: content.implicitHeight + 52
-        windowOrigin: Qt.point(x, y)
+        anchors.fill: parent
+        windowOrigin: Qt.point(0, 0)
 
         Keys.onEscapePressed: about.close()
 
-        MouseArea { anchors.fill: parent }
+        // Drag anywhere on the window chrome/background to move like a real Sequoia window.
+        MouseArea {
+            anchors.fill: parent
+            onPressed: about.startSystemMove()
+        }
 
-        // Traffic light window buttons (only red close button is active, matching Sequoia About This Mac).
+        // Traffic light window buttons on the right, matching desktop ButtonsOnRight = "IAX" (Minimize, Maximize, Close).
         Row {
-            anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 12 }
+            id: windowControls
+            anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 12 }
             spacing: 8
+            z: 2
+
+            HoverHandler { id: controlsHover }
 
             Rectangle {
-                id: closeDot
+                width: 12
+                height: 12
+                radius: height / 2
+                color: Theme.palette.system.yellow
+
+                StatusSymbol {
+                    anchors.centerIn: parent
+                    visible: controlsHover.hovered
+                    symbol: "minimize"
+                    scale: 0.55
+                    color: Theme.palette.surface.content
+                }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: about.minimized = true }
+            }
+
+            Rectangle {
+                width: 12
+                height: 12
+                radius: height / 2
+                color: Theme.palette.state.strongBorder
+            }
+
+            Rectangle {
                 width: 12
                 height: 12
                 radius: height / 2
@@ -81,27 +115,13 @@ ShellWindow {
 
                 StatusSymbol {
                     anchors.centerIn: parent
-                    visible: closeHover.hovered
+                    visible: controlsHover.hovered
                     symbol: "close"
                     scale: 0.55
                     color: Theme.palette.surface.content
                 }
-                HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: about.close() }
-            }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.state.strongBorder
-            }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.state.strongBorder
             }
         }
 

@@ -89,16 +89,52 @@ def detect_gpus():
     return "\n".join(gpus) if gpus else ""
 
 
+def format_memory_size(total_bytes):
+    gib = total_bytes / (1024 ** 3)
+    if gib >= 1.5:
+        return f"{round(gib)} GB"
+    return f"{round(total_bytes / (1024 ** 2))} MB"
+
+
 def detect_memory():
+    # Read physical DIMM metadata collected from SMBIOS by systemd-udevd.
+    dmi = {}
+    for line in read_text("/run/udev/data/+dmi:id").splitlines():
+        if line.startswith("E:MEMORY_DEVICE_"):
+            key, _, val = line[2:].partition("=")
+            dmi[key] = val.strip()
+
+    total_bytes = 0
+    speed_mts = ""
+    mem_type = ""
+    for key, val in sorted(dmi.items()):
+        if key.endswith("_SIZE") and val.isdigit():
+            size = int(val)
+            if size > 0:
+                total_bytes += size
+                prefix = key[:-5]
+                if not speed_mts:
+                    cand = dmi.get(f"{prefix}_CONFIGURED_SPEED_MTS") or dmi.get(f"{prefix}_SPEED_MTS", "")
+                    if cand.isdigit() and int(cand) > 0:
+                        speed_mts = cand
+                if not mem_type:
+                    cand = dmi.get(f"{prefix}_TYPE", "")
+                    if cand and cand.lower() not in PLACEHOLDER_NAMES and cand.lower() != "other":
+                        mem_type = cand
+
+    if total_bytes > 0:
+        parts = [format_memory_size(total_bytes)]
+        if speed_mts:
+            parts.append(f"{speed_mts} MHz")
+        if mem_type:
+            parts.append(mem_type)
+        return " ".join(parts)
+
     for line in read_text("/proc/meminfo").splitlines():
         if line.startswith("MemTotal:"):
             parts = line.split()
             if len(parts) >= 2 and parts[1].isdigit():
-                kib = int(parts[1])
-                gib = kib / (1024 * 1024)
-                if gib >= 1.5:
-                    return f"{round(gib)} GB"
-                return f"{round(kib / 1024)} MB"
+                return format_memory_size(int(parts[1]) * 1024)
     return ""
 
 

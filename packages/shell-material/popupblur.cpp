@@ -1,8 +1,8 @@
 #include "popupblur.h"
 
 #include <algorithm>
+#include <cmath>
 #include <KWindowEffects>
-#include <QPainterPath>
 #include <QPointer>
 #include <QQuickWindow>
 #include <QRegion>
@@ -141,10 +141,28 @@ QRegion PopupBlur::visibleRegion(const QRect &windowBounds) const
     }
     if (!clip.intersects(bounds)) return {};
 
-    QPainterPath outline;
-    const qreal clampedRadius = std::max<qreal>(0, m_radius);
-    outline.addRoundedRect(boundingRect(), clampedRadius, clampedRadius);
-    return mapRegion(this, outline.toFillPolygon()) & clip;
+    const QRectF sceneRect = mapRectToScene(boundingRect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRect rect = sceneRect.toRect();
+    if (rect.isEmpty()) return {};
+
+    const qreal r = std::min<qreal>(std::max<qreal>(0.0, m_radius), std::min(rect.width(), rect.height()) * 0.5);
+    if (r <= 0.5) return QRegion(rect) & clip;
+
+    const int cornerRows = std::min(rect.height() / 2, static_cast<int>(std::ceil(r)));
+    QRegion rounded;
+    if (rect.height() > 2 * cornerRows) {
+        rounded |= QRect(rect.left(), rect.top() + cornerRows, rect.width(), rect.height() - 2 * cornerRows);
+    }
+    for (int i = 0; i < cornerRows; ++i) {
+        const qreal dy = r - (i + 0.25);
+        const qreal dx = dy > 0.0 ? std::sqrt(std::max<qreal>(0.0, r * r - dy * dy)) : r;
+        const int inset = static_cast<int>(std::ceil(r - dx));
+        const int w = rect.width() - 2 * inset;
+        if (w <= 0) continue;
+        rounded |= QRect(rect.left() + inset, rect.top() + i, w, 1);
+        rounded |= QRect(rect.left() + inset, rect.bottom() - i, w, 1);
+    }
+    return rounded & clip;
 }
 
 #include "popupblur.moc"
