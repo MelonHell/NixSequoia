@@ -17,7 +17,6 @@ in
     };
 
     boot.consoleLogLevel = lib.mkDefault 3;
-    boot.initrd.verbose = lib.mkDefault false;
     boot.kernelParams = [
       "quiet"
       "udev.log_level=3"
