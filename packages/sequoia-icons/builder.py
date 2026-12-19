@@ -266,7 +266,7 @@ def main() -> int:
                     png_dir / f"{icon_name}.png",
                     foreground=src,
                     mode="auto",
-                    scale=0.68,
+                    scale=0.72,
                     background="auto",
                     style=style,
                     dark=dark,

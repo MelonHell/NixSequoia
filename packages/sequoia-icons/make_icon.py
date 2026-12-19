@@ -18,10 +18,11 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 
 CANVAS = 1024
-TILE = 824
-TILE_OFFSET = (CANVAS - TILE) // 2  # 100px margin on each side (Apple HIG)
-CORNER_RADIUS = TILE * 0.225  # 185.4px on 824px tile
-CORNER_SMOOTHING = 0.6
+# Match WhiteSur / MacTahoe icon grid exactly: 56x56 tile on 64x64 canvas (87.5%), rx=13 (23.2%).
+TILE = 896
+TILE_OFFSET = (CANVAS - TILE) // 2  # 64px margin on each side
+CORNER_RADIUS = 208.0  # 13/64 * 1024 (matches WhiteSur/MacTahoe rx=13 on 56x56)
+CORNER_SMOOTHING = 0.5
 
 
 def squircle_path(x: float, y: float, w: float, h: float, r: float, s: float = CORNER_SMOOTHING) -> str:
@@ -163,27 +164,32 @@ def trim_transparent(im: Image.Image, alpha_threshold: int = 8) -> Image.Image:
 
 
 def is_full_bleed(im: Image.Image) -> bool:
-    """Detect whether an image is already a full-bleed square icon with its own background."""
-    w, h = im.size
+    """Detect whether an image is already a full-bleed square or squircle tile (ignoring outer drop shadows)."""
+    trimmed = trim_transparent(im, alpha_threshold=128)
+    w, h = trimmed.size
     if w < 16 or h < 16:
         return False
     ratio = min(w, h) / max(w, h)
-    if ratio < 0.85:
+    if ratio < 0.88:
         return False
-    probe = im.resize((64, 64), Image.Resampling.BILINEAR)
+    probe = trimmed.resize((64, 64), Image.Resampling.BILINEAR)
     alpha = probe.getchannel("A")
     px = alpha.load()
-    # Check outer ring (inset by 3px to tolerate small existing padding/rounded edges)
-    ring_total = 0
-    ring_opaque = 0
-    for i in range(6, 58):
-        for x, y in ((i, 6), (i, 57), (6, i), (57, i)):
-            ring_total += 1
-            if px[x, y] > 200:
-                ring_opaque += 1
-    # Also check corners (inset 10px)
-    corners_opaque = sum(1 for x, y in ((10, 10), (53, 10), (10, 53), (53, 53)) if px[x, y] > 200)
-    return (ring_opaque / max(1, ring_total)) >= 0.82 and corners_opaque >= 3
+    fill = sum(1 for y in range(64) for x in range(64) if px[x, y] > 180) / (64.0 * 64.0)
+    if fill < 0.84:
+        return False
+    # Check edges (away from rounded corners): chip/irregular shapes with side notches fall back to badge.
+    edge_samples = (
+        [px[x, 2] > 180 for x in range(14, 50)]
+        + [px[x, 61] > 180 for x in range(14, 50)]
+        + [px[2, y] > 180 for y in range(14, 50)]
+        + [px[61, y] > 180 for y in range(14, 50)]
+    )
+    if (sum(edge_samples) / len(edge_samples)) < 0.94:
+        return False
+    # Points at (8,8) are inside a squircle (r<=25%) but outside a circle (dist 33.2 > 32)
+    diag = sum(1 for x, y in ((8, 8), (55, 8), (8, 55), (55, 55)) if px[x, y] > 180)
+    return diag >= 3
 
 
 def analyze_foreground_luminance(im: Image.Image) -> float:
@@ -273,9 +279,9 @@ def make_squircle_mask() -> Image.Image:
 
 def render_tile_base(top_hex: str, bot_hex: str, style: str, is_light: bool) -> Image.Image:
     path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
-    shadow_alpha = 0.28 if is_light else 0.34
+    shadow_alpha = 0.24 if is_light else 0.30
     if style == "tahoe":
-        shadow_alpha = 0.32 if is_light else 0.40
+        shadow_alpha = 0.28 if is_light else 0.34
         sheen_top = "0.26" if is_light else "0.14"
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
   <defs>
@@ -289,7 +295,7 @@ def render_tile_base(top_hex: str, bot_hex: str, style: str, is_light: bool) -> 
       <stop offset="100%" stop-color="#000000" stop-opacity="0.08"/>
     </radialGradient>
     <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
     </filter>
     <clipPath id="tileClip"><path d="{path}"/></clipPath>
   </defs>
@@ -306,7 +312,7 @@ def render_tile_base(top_hex: str, bot_hex: str, style: str, is_light: bool) -> 
       <stop offset="100%" stop-color="{bot_hex}"/>
     </linearGradient>
     <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
     </filter>
   </defs>
   <path d="{path}" fill="url(#bg)" filter="url(#drop)"/>
@@ -316,13 +322,11 @@ def render_tile_base(top_hex: str, bot_hex: str, style: str, is_light: bool) -> 
 
 def render_tile_shadow_only(style: str) -> Image.Image:
     path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
-    shadow_alpha = 0.36 if style == "tahoe" else 0.32
-    blur = 18 if style == "tahoe" else 16
-    dy = 16 if style == "tahoe" else 14
+    shadow_alpha = 0.32 if style == "tahoe" else 0.28
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
   <defs>
     <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="{dy}" stdDeviation="{blur}" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
     </filter>
   </defs>
   <path d="{path}" fill="#000000" filter="url(#drop)"/>
@@ -359,21 +363,21 @@ def render_tile_rim_overlay(style: str, is_light: bool) -> Image.Image:
   </g>
 </svg>'''
     else:
-        # macOS Sequoia crisp subtle bevel highlight
-        top_op = "0.32" if is_light else "0.22"
-        bot_op = "0.14" if is_light else "0.22"
+        # macOS Sequoia / WhiteSur: very subtle edge highlight matching WhiteSur's clean finish.
+        top_op = "0.14" if is_light else "0.08"
+        bot_op = "0.10" if is_light else "0.14"
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
   <defs>
     <clipPath id="tileClip"><path d="{path}"/></clipPath>
     <linearGradient id="rimSeq" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="{top_op}"/>
-      <stop offset="18%" stop-color="#ffffff" stop-opacity="0.06"/>
-      <stop offset="85%" stop-color="#000000" stop-opacity="0.02"/>
+      <stop offset="16%" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="86%" stop-color="#000000" stop-opacity="0.02"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="{bot_op}"/>
     </linearGradient>
   </defs>
   <g clip-path="url(#tileClip)">
-    <path d="{path}" fill="none" stroke="url(#rimSeq)" stroke-width="5"/>
+    <path d="{path}" fill="none" stroke="url(#rimSeq)" stroke-width="3"/>
   </g>
 </svg>'''
     return render_svg_to_image(svg, CANVAS, CANVAS)
@@ -437,7 +441,7 @@ def generate_icon(
     foreground: Path | None = None,
     text: str | None = None,
     mode: str = "badge",
-    scale: float = 0.68,
+    scale: float = 0.72,
     offset_y: float = 0.0,
     background: str | Sequence[str] = "auto",
     tint: str | None = None,
@@ -462,8 +466,8 @@ def generate_icon(
     if resolved_mode == "crop":
         if fg_img is None:
             raise ValueError("mode='crop' requires a foreground image")
-        # Scale with cover fit to TILE x TILE and apply continuous squircle mask.
-        src = fg_img
+        # Strip outer drop-shadow/padding so existing squircle icons align 1:1 with the 896px tile.
+        src = trim_transparent(fg_img, alpha_threshold=128)
         if tint:
             src = apply_tint(src, tint)
         sw, sh = src.size
@@ -474,11 +478,17 @@ def generate_icon(
         top = (nh - TILE) // 2
         cropped = resized.crop((left, top, left + TILE, top + TILE))
 
+        # Seamlessly fill any tiny corner gap when the source already has a slightly larger corner radius.
+        underfill = cropped.resize((TILE // 8, TILE // 8), Image.Resampling.BILINEAR).resize(
+            (TILE, TILE), Image.Resampling.BILINEAR
+        )
+        underfill.putalpha(255)
+        filled = Image.alpha_composite(underfill, cropped)
+
         tile_layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-        tile_layer.paste(cropped, (TILE_OFFSET, TILE_OFFSET))
+        tile_layer.paste(filled, (TILE_OFFSET, TILE_OFFSET))
         mask = make_squircle_mask()
-        tile_alpha = ImageChops.multiply(tile_layer.getchannel("A"), mask)
-        tile_layer.putalpha(tile_alpha)
+        tile_layer.putalpha(mask)
 
         lum = analyze_foreground_luminance(cropped)
         is_light = lum > 0.62
