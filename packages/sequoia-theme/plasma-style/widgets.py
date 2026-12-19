@@ -7,7 +7,7 @@ from svg import Layer, Paint, document, edge_hints, element, frame, hint, rect
 
 WHITE = "#fff"
 BLACK = "#000"
-BLUE = "#0860f2"
+BLUE = "#007AFF"
 TOP = ("topleft", "top", "topright")
 
 
@@ -15,15 +15,15 @@ def button():
     root = document(150, 370)
     size = (48, 24)
     for index, (state, color, edge) in enumerate((
-        ("normal", "#4d4d4d", .095), ("hover", "#6b6b6b", 0), ("pressed", BLUE, .095),
+        ("normal", "#4d4d4d", .14), ("hover", "#636363", .10), ("pressed", "#0066D6", .18),
     )):
-        layers = [Layer(Paint(BLACK, .25)), Layer(Paint(color), inset=1)]
+        layers = [Layer(Paint(BLACK, .28)), Layer(Paint(color), inset=1)]
         if edge:
             layers.append(Layer(Paint(WHITE, edge), inset=1, rim=1, tiles=TOP))
-        frame(root, state, 6, size, layers, row=index*46)
+        frame(root, state, 5, size, layers, row=index*46)
         edge_hints(root, f"{state}-", "margin", 0 if state == "hover" else 6)
-    frame(root, "focus", 6, size, [Layer(Paint(BLUE), rim=1)], row=138)
-    frame(root, "mask-normal", 6, size, [Layer(Paint(BLACK))], row=184)
+    frame(root, "focus", 5, size, [Layer(Paint(BLUE, .65), rim=2)], row=138)
+    frame(root, "mask-normal", 5, size, [Layer(Paint(BLACK))], row=184)
     edge_hints(root, "focus-", "margin", 0)
     for index, (state, opacity, margin) in enumerate((("focus", .20, 0), ("hover", .20, 4), ("pressed", .30, 4))):
         prefix = f"toolbutton-{state}"
@@ -37,13 +37,13 @@ def lineedit():
     size = (48, 36)
     hint(root, "hint-tile-center")
     hint(root, "hint-focus-over-base")
-    frame(root, "base", 6, size, [Layer(Paint(WHITE, .08), inset=1)])
+    frame(root, "base", 5, size, [Layer(Paint(WHITE, .06), inset=1)])
     edge_hints(root, "base-", "margin", 6)
     for index, (state, opacity, ring, ring_alpha) in enumerate((
-        ("hover", .008, "#5480df", .65), ("focus", .02, "#3a6cd9", .75),
+        ("hover", .01, BLUE, .45), ("focus", .02, BLUE, .75),
     )):
         layers = [Layer(Paint(WHITE, opacity), inset=3), Layer(Paint(ring, ring_alpha), inset=1, rim=2)]
-        frame(root, state, 6, size, layers, row=54*(index+1))
+        frame(root, state, 5, size, layers, row=54*(index+1))
         edge_hints(root, state + "-", "margin", 0)
     return root
 
@@ -54,20 +54,20 @@ def viewitem():
     for index, (state, opacity) in enumerate((
         ("normal", 0), ("hover", .15), ("selected", .15), ("selected+hover", .20),
     )):
-        frame(root, state, 4, (48, 48), [Layer(Paint(WHITE, opacity))], row=62*index)
+        frame(root, state, 5, (48, 48), [Layer(Paint(WHITE, opacity))], row=62*index)
     return root
 
 
 def scrollbar():
     root = document(45, 56, {"ButtonText": "#232629"})
     hint(root, "hint-tile-center")
-    hint(root, "hint-scrollbar-size", 6, 6)
+    hint(root, "hint-scrollbar-size", 7, 7)
     hint(root, "private-hint-show-separator")
     for index, (state, opacity) in enumerate((
-        ("background-horizontal", .15), ("background-vertical", .15),
-        ("slider", .50), ("mouseover-slider", .50),
+        ("background-horizontal", .12), ("background-vertical", .12),
+        ("slider", .45), ("mouseover-slider", .65),
     )):
-        frame(root, state, 3, (3, 3), [Layer(Paint("ColorScheme-ButtonText", opacity))], row=12*index)
+        frame(root, state, 3.5, (3, 3), [Layer(Paint("ColorScheme-ButtonText", opacity))], row=12*index)
         edge_hints(root, state + "-", "inset", 6, 3)
     return root
 

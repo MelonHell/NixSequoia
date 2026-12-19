@@ -49,7 +49,7 @@ def frame_tiles(name, extent, rim, color, opacity=1, *, tension=(.55, .55), rota
 
 
 def directions():
-    # The 8-unit icon grid preserves alignment in menus and input controls.
+    # Crisp macOS SF open chevrons aligned on the 8-unit menu/tree icon grid.
     rotations = {
         "arrow-right": 0,
         "arrow-down": 90,
@@ -63,8 +63,16 @@ def directions():
             icon = svg("g")
             icon.append(rect(8, 8, "#000000", ".001"))
             glyph = svg(
-                "path", d="M2 0 L7 4 L2 8Z", transform=f"rotate({rotation} 4 4)",
-                fill="#@label@", fill_opacity="@labelOpacity@", opacity=".3" if state == "disabled" else "1",
+                "path",
+                d="M2.6 1.5 L5.6 4 L2.6 6.5",
+                transform=f"rotate({rotation} 4 4)",
+                fill="none",
+                stroke="#@label@",
+                stroke_opacity="@labelOpacity@",
+                stroke_width="1.35",
+                stroke_linecap="round",
+                stroke_linejoin="round",
+                opacity=".3" if state == "disabled" else "1",
             )
             icon.append(glyph)
             yield f"{direction}-{state}", icon
@@ -106,22 +114,29 @@ def linear_fill(ident, top, bottom):
 
 
 def check_indicators():
+    # Sequoia 14x14 checkbox (r=3.5) and radio (r=7) rendered cleanly on 16x16 grid for both dark and light schemes.
     for shape, outer, border, face in (
-        ("checkbox", (2.46, 2.46), (2.15, 2.15), (2.15, 2)),
-        ("radio", (8, 7.9), (7, 6.91), (7, 6.5)),
+        ("checkbox", (4.0, 4.0), (3.5, 3.5), (3.2, 3.2)),
+        ("radio", (8, 8), (7, 7), (6.5, 6.5)),
     ):
         for state in ("normal", "focused"):
+            fill_token = "#@hoveredControlBackground@" if state == "focused" else "#@controlBackground@"
             contexts = ("", "menu-", "item-") if shape == "checkbox" else ("", "menu-")
             for prefix in contexts:
                 icon = svg("g", transform="scale(2)")
                 icon.append(svg(
-                    "rect", width=16, height=16, rx=outer[0], ry=outer[1], fill="#000000", fill_opacity=".12",
+                    "rect", width=16, height=16, rx=outer[0], ry=outer[1], fill="#000000", fill_opacity=".14",
                 ))
                 icon.append(svg(
-                    "rect", x=1, y=1, width=14, height=14, rx=border[0], ry=border[1], fill="#5f5f5f",
+                    "rect", x=1, y=1, width=14, height=14, rx=border[0], ry=border[1],
+                    fill="#@separator@", fill_opacity="@separatorOpacity@",
                 ))
                 icon.append(svg(
-                    "rect", x=1, y=2, width=14, height=13, rx=face[0], ry=face[1], fill="url(#sequoia-check-neutral)",
+                    "rect", x=1, y=1, width=14, height=14, rx=border[0], ry=border[1], fill=fill_token,
+                ))
+                icon.append(svg(
+                    "rect", x=1.5, y=1.5, width=13, height=13, rx=face[0], ry=face[1],
+                    fill="none", stroke="#ffffff", stroke_opacity=".12", stroke_width="0.6",
                 ))
                 yield f"{prefix}{shape}-{state}", icon
 
@@ -204,9 +219,6 @@ def artwork():
 
 def authored():
     root = svg("svg", width=1450, height=1338, version="1.1")
-    fills = svg("defs")
-    fills.append(linear_fill("sequoia-check-neutral", "#545454", "#6a6a6a"))
-    root.append(fills)
     for slot, (ident, tile) in enumerate(artwork()):
         frame = svg("g", id=ident, transform=f"translate({800 + slot % 12 * 52}, {slot // 12 * 52})")
         frame.append(tile)
