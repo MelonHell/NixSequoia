@@ -13,6 +13,7 @@ singleton KeepAwake 1.0 KeepAwake.qml
 singleton NetworkStatus 1.0 NetworkStatus.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton PopupFocus 1.0 PopupFocus.qml
+singleton PolkitService 1.0 PolkitService.qml
 singleton RemovableDevices 1.0 RemovableDevices.qml
 ServiceProcess 1.0 ServiceProcess.qml
 singleton SystemInfo 1.0 SystemInfo.qml

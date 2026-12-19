@@ -18,7 +18,7 @@ ShellRoot {
     id: shell
     property string lastSpotlightOutput: ""
     // Listening services start with the shell, not with the first tile or setting that reads them.
-    readonly property var alwaysOn: [RecentApps, DockIndicators]
+    readonly property var alwaysOn: [RecentApps, DockIndicators, PolkitService]
     Binding { target: Theme; property: "highContrast"; value: ShellPreferences.highContrast }
     Binding {
         target: Theme
@@ -51,6 +51,7 @@ ShellRoot {
     AboutWindow { id: aboutWindow }
     ForceQuitWindow { id: forceQuitWindow }
     PowerDialog { id: powerDialog }
+    PolkitDialog {}
 
     IpcHandler {
         target: "about"

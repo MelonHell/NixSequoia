@@ -33,6 +33,7 @@ let
       exec ${shellPython}/bin/python3 ${shellHelpers}/system-info.py "$@"
     '')
     (shellHelper "shell-system-state" "system-state.py")
+    (shellHelper "shell-polkit-agent" "polkit-agent.py")
     (shellHelper "dock-indicators" "indicators.py")
   ];
   shellTree = pkgs.callPackage ./shell-tree.nix { };
@@ -65,6 +66,9 @@ in
   ++ helpers;
 
   environment.etc."xdg/quickshell/sequoia-shell".source = shellTree;
+
+  # Replace KDE's Breeze Polkit dialog with Quickshell's native Sequoia Polkit agent.
+  systemd.user.services.plasma-polkit-agent.enable = false;
 
   systemd.user.services.sequoia-shell = {
     description = "Quickshell desktop shell";
