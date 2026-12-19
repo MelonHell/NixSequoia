@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NixSequoia"
+            }
+        ],
+        "Description": "macOS Sequoia style horizontal application switcher",
+        "Icon": "preferences-system-windows-switcher-big-icons",
+        "Id": "sequoia",
+        "License": "MIT",
+        "Name": "Sequoia"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

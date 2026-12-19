@@ -30,6 +30,11 @@ let
         Saturation = blur.saturation;
         NoiseStrength = blur.noise;
       };
+      TabBox = {
+        LayoutName = "sequoia";
+        HighlightWindows = false;
+        ShowTabBox = true;
+      };
     };
     kdeglobals = {
       KDE = {

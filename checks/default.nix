@@ -78,6 +78,7 @@ in
     ${compile "${sequoiaSddm}/share/sddm/themes/sequoia"}
     ${compile "${sequoiaGreeter}/share/sequoia-greeter"}
     ${compile "${sequoiaTheme}/share/plasma/look-and-feel"}
+    ${compile "${sequoiaTheme}/share/kwin/tabbox"}
     touch "$out"
   '';
 

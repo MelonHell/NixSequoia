@@ -271,6 +271,9 @@ runCommand "sequoia-theme"
     chmod u+w "$look_and_feel/contents/logout"
     ln -s ${sessionArtwork} "$look_and_feel/contents/logout/session"
 
+    install -d "$out/share/kwin/tabbox"
+    cp -r ${./kwin-tabbox/sequoia} "$out/share/kwin/tabbox/sequoia"
+
     package="$out/share/wallpapers/${wallpaperId}"
     install -Dm644 ${wallpaperMetadata} "$package/metadata.json"
     install -d "$package/contents/images"
