@@ -24,4 +24,5 @@ library=@decorationLibrary@
 theme=@decorationTheme@
 
 [ksplashrc][KSplash]
-Theme=@lookAndFeelId@
+Engine=none
+Theme=None

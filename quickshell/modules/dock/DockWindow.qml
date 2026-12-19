@@ -319,7 +319,14 @@ ShellWindow {
         width: parent.width
         height: parent.height
         y: panel.hidden ? height : 0
+        opacity: 0
         Behavior on y { NumberAnimation { duration: autoHide.transitionDuration; easing.type: Easing.OutCubic } }
+        NumberAnimation on opacity {
+            from: 0
+            to: 1
+            duration: Theme.motion.slow
+            easing.type: Easing.OutCubic
+        }
 
         GlassSurface {
             id: plate

@@ -39,7 +39,10 @@ let
       };
       Icons.Theme = iconTheme;
     };
-    ksplashrc.KSplash.Theme = lookAndFeelId;
+    ksplashrc.KSplash = {
+      Engine = "none";
+      Theme = "None";
+    };
     "Kvantum/kvantum.kvconfig".General.theme = kvantumTheme;
     # KDE also writes the GTK files, so plasma-manager only merges our keys.
     "gtk-3.0/settings.ini".Settings = gtkSettings;

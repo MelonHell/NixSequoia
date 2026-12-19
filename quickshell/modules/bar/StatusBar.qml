@@ -74,8 +74,15 @@ ShellWindow {
         width: parent.width
         height: Theme.metrics.menuBarHeight
         y: autoHide.hidden ? -height : 0
+        opacity: 0
         color: Theme.materials.menuBarTint
         Behavior on y { NumberAnimation { duration: autoHide.transitionDuration; easing.type: Easing.OutCubic } }
+        NumberAnimation on opacity {
+            from: 0
+            to: 1
+            duration: Theme.motion.slow
+            easing.type: Easing.OutCubic
+        }
 
         Flickable {
             id: headings

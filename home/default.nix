@@ -22,7 +22,10 @@ in
       inherit (sequoiaTheme) iconTheme;
       cursor.theme = sequoiaTheme.cursorTheme;
       colorScheme = sequoiaTheme.colorScheme;
-      splashScreen.theme = sequoiaTheme.lookAndFeelId;
+      splashScreen = {
+        engine = "none";
+        theme = "None";
+      };
       widgetStyle = sequoiaTheme.widgetStyle;
       windowDecorations = sequoiaTheme.decoration.windowDecoration;
     };

@@ -175,7 +175,6 @@ let
       colorScheme
       cursorTheme
       iconTheme
-      lookAndFeelId
       plasmaStyle
       wallpaperId
       widgetStyle
