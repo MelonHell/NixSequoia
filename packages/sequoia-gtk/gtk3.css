@@ -57,10 +57,14 @@ check, radio {
 }
 
 check {
-  border-radius: @controlRadius@px;
+  min-width: 14px;
+  min-height: 14px;
+  border-radius: 3.5px;
 }
 
 radio {
+  min-width: 14px;
+  min-height: 14px;
   border-radius: 50%;
 }
 

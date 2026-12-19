@@ -33,8 +33,8 @@ progressbar.vertical > trough > progress {
 entry:focus-within, spinbutton:focus-within:not(.vertical),
 spinbutton.vertical > text:focus-within {
   border-color: @seq_control_accent;
-  outline: 2px solid alpha(@seq_control_accent, 0.65);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 3px alpha(@seq_control_accent, 0.45);
 }
 
 entry > text > selection:focus-within,

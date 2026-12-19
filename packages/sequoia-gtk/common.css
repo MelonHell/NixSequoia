@@ -51,7 +51,7 @@ checkbutton check, checkbutton radio, menuitem check, menuitem radio {
   background: @seq_surface_control;
   border: 1px solid @seq_state_border;
   border-radius: @controlRadius@px;
-  box-shadow: none;
+  box-shadow: inset 0 1px 0 alpha(white, 0.10), 0 1px 2px alpha(black, 0.16);
   color: @seq_text_label;
   text-shadow: none;
 }
@@ -59,6 +59,7 @@ checkbutton check, checkbutton radio, menuitem check, menuitem radio {
 button.flat, .flat button, spinbutton button, menubar button {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 button:hover, entry:hover, spinbutton:hover,
@@ -70,62 +71,82 @@ checkbutton:hover check, checkbutton:hover radio {
 button:active {
   background: @seq_surface_pressedControl;
   border-color: @seq_state_strongBorder;
+  box-shadow: inset 0 1px 2px alpha(black, 0.18);
 }
 
 button:checked, button:checked:hover {
-  background: @seq_control_accentFill;
+  background: linear-gradient(to bottom, @seq_control_accent, @seq_control_accentFill);
   border-color: transparent;
+  box-shadow: inset 0 1px 0 alpha(white, 0.22), 0 1px 2px alpha(black, 0.22);
   color: @seq_selection_foreground;
 }
 
 button.flat:hover, .flat button:hover, spinbutton button:hover, menubar button:hover {
   background: @seq_state_hover;
   border-color: transparent;
+  box-shadow: none;
 }
 
 button.flat:active, button.flat:checked, .flat button:active, spinbutton button:active {
   background: @seq_state_pressed;
+  box-shadow: none;
 }
 
 entry, spinbutton {
   background-color: @seq_surface_content;
+  box-shadow: inset 0 1px 1px alpha(black, 0.12), inset 0 -1px 0 alpha(white, 0.08);
 }
 
 entry:focus, spinbutton:focus-within {
   background-color: @seq_surface_content;
   border-color: @seq_control_accent;
+  box-shadow: 0 0 0 3px alpha(@seq_control_accent, 0.45);
 }
 
 button:focus, entry:focus, spinbutton:focus,
 checkbutton:focus, switch:focus, scale:focus {
-  outline: 2px solid alpha(@seq_control_accent, 0.65);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 3px alpha(@seq_control_accent, 0.45);
 }
 
 entry placeholder, .dim-label {
   color: @seq_text_secondaryLabel;
 }
 
+checkbutton check, menuitem check {
+  min-width: 14px;
+  min-height: 14px;
+  border-radius: 3.5px;
+}
+
+checkbutton radio, menuitem radio {
+  min-width: 14px;
+  min-height: 14px;
+}
+
 checkbutton check:checked, checkbutton check:indeterminate,
 checkbutton radio:checked, menuitem check:checked, menuitem check:indeterminate,
 menuitem radio:checked, switch:checked {
-  background-color: @seq_control_accentFill;
+  background: linear-gradient(to bottom, @seq_control_accent, @seq_control_accentFill);
   border-color: transparent;
+  box-shadow: inset 0 1px 0 alpha(white, 0.20);
   color: @seq_selection_foreground;
 }
 
 button.suggested-action {
-  background: @seq_control_accentFill;
+  background: linear-gradient(to bottom, @seq_control_accent, @seq_control_accentFill);
   border-color: transparent;
+  box-shadow: inset 0 1px 0 alpha(white, 0.24), 0 1px 2px alpha(black, 0.25);
   color: @seq_selection_foreground;
 }
 
 button.suggested-action:hover {
-  background: mix(@seq_control_accentFill, @seq_selection_foreground, 0.10);
+  background: linear-gradient(to bottom, mix(@seq_control_accent, @seq_selection_foreground, 0.08), mix(@seq_control_accentFill, @seq_selection_foreground, 0.08));
 }
 
 button.suggested-action:active, button.suggested-action:checked {
   background: @seq_selection_activeBackground;
+  box-shadow: inset 0 1px 2px alpha(black, 0.22);
 }
 
 entry.error {
@@ -179,13 +200,18 @@ checkbutton radio, menuitem radio {
 }
 
 switch {
+  min-width: 38px;
+  min-height: 22px;
   background: @seq_control_track;
   border: 1px solid @seq_state_border;
   border-radius: 999px;
-  box-shadow: none;
+  box-shadow: inset 0 0 1px alpha(white, 0.12);
 }
 
 switch slider {
+  min-width: 18px;
+  min-height: 18px;
+  margin: 1px;
   background: @seq_text_document;
   border: 0;
   border-radius: 999px;
@@ -222,10 +248,12 @@ progressbar.vertical > trough, progressbar.vertical > trough > progress {
 }
 
 scale trough > slider, scale trough > slider:hover {
+  min-width: 18px;
+  min-height: 18px;
   background: @seq_text_document;
   border: 1px solid @seq_state_border;
   border-radius: 999px;
-  box-shadow: 0 1px 2px @seq_state_popupShadow;
+  box-shadow: inset 0 1px 0 alpha(white, 0.25), 0 1px 2px @seq_state_popupShadow;
 }
 
 scale trough > slider:disabled {
@@ -243,6 +271,8 @@ scrollbar trough {
 }
 
 scrollbar slider {
+  min-width: 7px;
+  min-height: 7px;
   background: @seq_control_track;
   border: 2px solid transparent;
   background-clip: padding-box;
