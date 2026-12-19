@@ -35,6 +35,7 @@ in
 
   config.virtualisation.vmVariant = {
     networking.hostName = lib.mkVMOverride "plasma-preview";
+    sequoia.plymouth.enable = lib.mkVMOverride false;
     services.displayManager = {
       defaultSession = "plasma";
       autoLogin = {

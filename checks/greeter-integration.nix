@@ -25,6 +25,7 @@ pkgs.testers.runNixOSTest {
       virtualisation.cores = 4;
 
       sequoia.greeter = "greetd";
+      sequoia.plymouth.enable = false;
       services.displayManager.autoLogin.enable = false;
 
       users.users.${username} = {

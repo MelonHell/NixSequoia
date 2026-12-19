@@ -23,6 +23,7 @@ in
     ./nixos/dolphin.nix
     (import ./nixos/appearance.nix { inherit apple-fonts sequoiaTheme; })
     (import ./nixos/greeter.nix { inherit sequoiaTheme; })
+    ./nixos/plymouth.nix
   ];
 
   options.sequoia = {
@@ -57,6 +58,11 @@ in
       type = lib.types.bool;
       default = true;
       description = "Whether to patch Plasma's lock screen with the Sequoia lock screen theme.";
+    };
+    plymouth.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable the minimalist macOS Sequoia-style Plymouth boot splash and quiet boot parameters.";
     };
     icons = {
       style = lib.mkOption {

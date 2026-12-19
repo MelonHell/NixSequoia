@@ -1,0 +1,177 @@
+# NixSequoia Plymouth theme — minimalist macOS Sequoia-style boot splash.
+# Pure black canvas, centered crisp white emblem, slim rounded progress bar,
+# and clean LUKS passphrase pill when disk unlock is required.
+
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+# Normalize layout against 1080p so 1080p, 1440p, and HiDPI Retina panels look proportional.
+scale = screen_h / 1080.0;
+if (scale < 0.75) scale = 0.75;
+if (scale > 2.2) scale = 2.2;
+
+logo_size = Math.Int(104 * scale);
+bar_w = Math.Int(260 * scale);
+bar_h = Math.Int(6 * scale);
+if (bar_h < 4) bar_h = 4;
+
+box_w = Math.Int(240 * scale);
+box_h = Math.Int(34 * scale);
+bullet_size = Math.Int(8 * scale);
+if (bullet_size < 6) bullet_size = 6;
+
+# Center logo slightly above midpoint (macOS boot geometry).
+logo_raw = Image("logo.png");
+logo_img = logo_raw.Scale(logo_size, logo_size);
+logo_sprite = Sprite(logo_img);
+logo_x = Math.Int((screen_w - logo_size) / 2);
+logo_y = Math.Int(screen_h * 0.44 - logo_size / 2);
+logo_sprite.SetPosition(logo_x, logo_y, 10);
+
+# Progress bar placed cleanly below the emblem.
+track_raw = Image("bar-track.png");
+track_img = track_raw.Scale(bar_w, bar_h);
+track_sprite = Sprite(track_img);
+bar_x = Math.Int((screen_w - bar_w) / 2);
+bar_y = Math.Int(logo_y + logo_size + 72 * scale);
+track_sprite.SetPosition(bar_x, bar_y, 10);
+
+fill_raw = Image("bar-fill.png");
+fill_full = fill_raw.Scale(bar_w, bar_h);
+fill_sprite = Sprite();
+fill_sprite.SetPosition(bar_x, bar_y, 11);
+
+# LUKS password prompt UI (hidden in normal boot mode).
+pw_box_raw = Image("password-box.png");
+pw_box_img = pw_box_raw.Scale(box_w, box_h);
+pw_box_sprite = Sprite(pw_box_img);
+pw_box_x = Math.Int((screen_w - box_w) / 2);
+pw_box_y = Math.Int(logo_y + logo_size + 58 * scale);
+pw_box_sprite.SetPosition(pw_box_x, pw_box_y, 20);
+pw_box_sprite.SetOpacity(0);
+
+pw_prompt_sprite = Sprite();
+pw_prompt_sprite.SetOpacity(0);
+
+bullet_raw = Image("bullet.png");
+bullet_img = bullet_raw.Scale(bullet_size, bullet_size);
+bullet_sprites = [];
+
+mode = Plymouth.GetMode();
+show_progress = (mode == "boot" || mode == "resume" || mode == "updates");
+in_password_mode = 0;
+
+if (!show_progress) {
+    track_sprite.SetOpacity(0);
+    fill_sprite.SetOpacity(0);
+}
+
+target_progress = 0.04;
+shown_progress = 0.0;
+
+fun set_bar_fraction(frac) {
+    if (frac < 0.0) frac = 0.0;
+    if (frac > 1.0) frac = 1.0;
+    w = Math.Int(bar_w * frac);
+    if (w < bar_h) w = bar_h;
+    if (w > bar_w) w = bar_w;
+    fill_sprite.SetImage(fill_full.Crop(0, 0, w, bar_h));
+}
+
+fun clear_bullets() {
+    for (i = 0; bullet_sprites[i]; i++) {
+        bullet_sprites[i].SetOpacity(0);
+    }
+    bullet_sprites = [];
+}
+
+fun hide_password_ui() {
+    in_password_mode = 0;
+    pw_box_sprite.SetOpacity(0);
+    pw_prompt_sprite.SetOpacity(0);
+    clear_bullets();
+    if (show_progress) {
+        track_sprite.SetOpacity(1);
+        fill_sprite.SetOpacity(1);
+    }
+}
+
+fun display_password_callback(prompt, bullets) {
+    in_password_mode = 1;
+    track_sprite.SetOpacity(0);
+    fill_sprite.SetOpacity(0);
+
+    pw_box_sprite.SetOpacity(1);
+
+    if (prompt) {
+        prompt_img = Image.Text(prompt, 0.72, 0.72, 0.75, 1.0, "Sans 11");
+        pw_prompt_sprite.SetImage(prompt_img);
+        pw_prompt_sprite.SetPosition(
+            Math.Int((screen_w - prompt_img.GetWidth()) / 2),
+            Math.Int(pw_box_y + box_h + 14 * scale),
+            20
+        );
+        pw_prompt_sprite.SetOpacity(1);
+    } else {
+        pw_prompt_sprite.SetOpacity(0);
+    }
+
+    clear_bullets();
+    max_visible = 16;
+    count = bullets;
+    if (count > max_visible) count = max_visible;
+    spacing = Math.Int(bullet_size * 1.6);
+    total_w = count > 0 ? (count - 1) * spacing + bullet_size : 0;
+    start_x = Math.Int(pw_box_x + (box_w - total_w) / 2);
+    bullet_y = Math.Int(pw_box_y + (box_h - bullet_size) / 2);
+
+    for (i = 0; i < count; i++) {
+        s = Sprite(bullet_img);
+        s.SetPosition(start_x + i * spacing, bullet_y, 21);
+        s.SetOpacity(1);
+        bullet_sprites[i] = s;
+    }
+}
+
+fun display_normal_callback() {
+    hide_password_ui();
+}
+
+fun boot_progress_callback(duration, progress) {
+    if (progress > target_progress) {
+        target_progress = progress;
+    }
+}
+
+fun refresh_callback() {
+    if (show_progress && !in_password_mode) {
+        # Gently advance if systemd hasn't pushed a new progress tick yet.
+        if (target_progress < 0.92) {
+            target_progress = target_progress + 0.0012;
+        }
+        diff = target_progress - shown_progress;
+        if (diff > 0.0005) {
+            shown_progress = shown_progress + diff * 0.14;
+            set_bar_fraction(shown_progress);
+        }
+    }
+}
+
+fun quit_callback() {
+    if (show_progress && !in_password_mode) {
+        set_bar_fraction(1.0);
+    }
+}
+
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetQuitFunction(quit_callback);
+
+if (show_progress) {
+    set_bar_fraction(0.04);
+}
