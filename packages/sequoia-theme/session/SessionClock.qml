@@ -18,17 +18,65 @@ Item {
     implicitWidth: Math.max(dateLabel.implicitWidth, timeLabel.implicitWidth)
     implicitHeight: timeLabel.y + timeLabel.implicitHeight
 
+    function scheduleBackdropUpdate() {
+        if (clock.frosted && width > 0 && height > 0)
+            backdropSlice.scheduleUpdate()
+    }
+
+    function scheduleGlyphUpdate() {
+        if (clock.frosted && width > 0 && height > 0)
+            glyphLayer.scheduleUpdate()
+    }
+
     function refresh() {
         const current = new Date()
         if (Math.floor(current.getTime() / 60000) !== Math.floor(now.getTime() / 60000)) {
             now = current
+            Qt.callLater(scheduleGlyphUpdate)
         }
         // Keep the next minute scheduled even if Plasma's timer stops ticking after a clock step.
         minuteBoundary.interval = 60000 - current.getSeconds() * 1000 - current.getMilliseconds() + 25
         minuteBoundary.restart()
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh()
+        Qt.callLater(scheduleBackdropUpdate)
+        Qt.callLater(scheduleGlyphUpdate)
+    }
+
+    onXChanged: Qt.callLater(scheduleBackdropUpdate)
+    onYChanged: Qt.callLater(scheduleBackdropUpdate)
+    onWidthChanged: {
+        Qt.callLater(scheduleBackdropUpdate)
+        Qt.callLater(scheduleGlyphUpdate)
+    }
+    onHeightChanged: {
+        Qt.callLater(scheduleBackdropUpdate)
+        Qt.callLater(scheduleGlyphUpdate)
+    }
+    onFrostedChanged: {
+        Qt.callLater(scheduleBackdropUpdate)
+        Qt.callLater(scheduleGlyphUpdate)
+    }
+
+    Connections {
+        target: clock.backdrop
+        ignoreUnknownSignals: true
+        function onReadyChanged() { Qt.callLater(clock.scheduleBackdropUpdate) }
+        function onWidthChanged() { Qt.callLater(clock.scheduleBackdropUpdate) }
+        function onHeightChanged() { Qt.callLater(clock.scheduleBackdropUpdate) }
+    }
+
+    // One-shot refresh after wallpaper plugins finish painting their first frame.
+    Timer {
+        interval: 250
+        running: clock.frosted
+        onTriggered: {
+            clock.scheduleBackdropUpdate()
+            clock.scheduleGlyphUpdate()
+        }
+    }
 
     ShaderEffectSource {
         id: backdropSlice
@@ -38,6 +86,7 @@ Item {
         anchors.fill: parent
         sourceItem: clock.frosted ? clock.backdrop : null
         sourceRect: Qt.rect(origin.x, origin.y, width, height)
+        live: false
         visible: false
     }
 
@@ -90,6 +139,7 @@ Item {
         anchors.fill: parent
         sourceItem: clock.frosted ? glyphs : null
         hideSource: clock.frosted
+        live: false
         visible: clock.frosted
         opacity: SessionStyle.colors.clockOpacity
     }

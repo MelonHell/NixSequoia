@@ -10,6 +10,33 @@ Item {
     readonly property bool frosted: GraphicsInfo.api !== GraphicsInfo.Software
         && backdrop !== null && Window.window !== null && backdrop.Window.window === Window.window
 
+    function scheduleSampleUpdate() {
+        if (surface.frosted && width > 0 && height > 0)
+            sample.scheduleUpdate()
+    }
+
+    Component.onCompleted: Qt.callLater(scheduleSampleUpdate)
+    onXChanged: Qt.callLater(scheduleSampleUpdate)
+    onYChanged: Qt.callLater(scheduleSampleUpdate)
+    onWidthChanged: Qt.callLater(scheduleSampleUpdate)
+    onHeightChanged: Qt.callLater(scheduleSampleUpdate)
+    onFrostedChanged: Qt.callLater(scheduleSampleUpdate)
+    onVisibleChanged: if (visible) Qt.callLater(scheduleSampleUpdate)
+
+    Connections {
+        target: surface.backdrop
+        ignoreUnknownSignals: true
+        function onReadyChanged() { Qt.callLater(surface.scheduleSampleUpdate) }
+        function onWidthChanged() { Qt.callLater(surface.scheduleSampleUpdate) }
+        function onHeightChanged() { Qt.callLater(surface.scheduleSampleUpdate) }
+    }
+
+    Timer {
+        interval: 250
+        running: surface.frosted && surface.visible
+        onTriggered: surface.scheduleSampleUpdate()
+    }
+
     ShaderEffectSource {
         id: sample
         anchors.fill: parent
@@ -27,6 +54,7 @@ Item {
             return surface.backdrop.mapFromItem(null, horizontal, vertical);
         }
         sourceRect: Qt.rect(origin.x, origin.y, width, height)
+        live: false
         visible: false
     }
 
