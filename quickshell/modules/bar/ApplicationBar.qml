@@ -88,15 +88,21 @@ Controls.MenuBar {
             function onOpened() { if (heading.popupActive) PopupFocus.capture(bar) }
         }
         contentItem: Item {
-            implicitWidth: Math.ceil(metrics.tightBoundingRect.width)
+            implicitWidth: heading.menu === systemMenu ? 14 : Math.ceil(metrics.tightBoundingRect.width)
             TextMetrics { id: metrics; text: heading.text; font: heading.font }
+            StatusSymbol {
+                visible: heading.menu === systemMenu
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: -0.5
+                symbol: "apple"
+                scale: 0.92
+                color: Theme.palette.text.label
+            }
             Text {
+                visible: heading.menu !== systemMenu
                 // Use ink bounds for horizontal spacing. All words share a text baseline.
-                // The standalone Apple glyph is centered optically in its own cell.
                 x: Math.round((parent.width - metrics.tightBoundingRect.width) / 2 - metrics.tightBoundingRect.x)
-                y: heading.menu === systemMenu
-                    ? Math.floor((parent.height - metrics.tightBoundingRect.height) / 2 - metrics.tightBoundingRect.y - baselineOffset)
-                    : Theme.menuBarBaseline - baselineOffset
+                y: Theme.menuBarBaseline - baselineOffset
                 text: heading.text
                 textFormat: Text.PlainText
                 font: heading.font

@@ -116,13 +116,14 @@ RowLayout {
             Caption { text: indicators.batteryPercent + " %" }
 
             Item {
-                Layout.preferredWidth: 25
+                Layout.preferredWidth: 26
                 Layout.preferredHeight: 12
 
+                // Exact macOS UI Kit Battery shell: 23x12 r=3, 1px outline, 2px fill inset, semicircular D-cap.
                 Rectangle {
-                    width: 22
+                    width: 23
                     height: 12
-                    radius: 2.5
+                    radius: 3
                     color: "transparent"
                     border.width: 1
                     border.color: Qt.alpha(indicators.foreground, Theme.metrics.statusIndicators.batteryOutlineOpacity)
@@ -132,7 +133,7 @@ RowLayout {
                         y: 2
                         width: (parent.width - 4) * Math.max(0, Math.min(100, indicators.batteryPercent)) / 100
                         height: parent.height - 4
-                        radius: 1
+                        radius: 1.2
                         color: indicators.batteryLow && !indicators.batteryCharging
                             ? Theme.palette.system.red : indicators.foreground
                     }
@@ -159,13 +160,18 @@ RowLayout {
                     }
                 }
 
-                Rectangle {
-                    x: 23
-                    y: 4
+                Shape {
+                    x: 24
+                    y: 3.4
                     width: 2
-                    height: 4
-                    radius: 1
-                    color: Qt.alpha(indicators.foreground, Theme.metrics.statusIndicators.batteryOutlineOpacity)
+                    height: 5.2
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        fillColor: Qt.alpha(indicators.foreground, Theme.metrics.statusIndicators.batteryOutlineOpacity)
+                        PathSvg { path: "M 0,0 A 2.6,2.6 0 0 1 0,5.2 Z" }
+                    }
                 }
             }
         }
@@ -184,25 +190,33 @@ RowLayout {
             implicitWidth: 16
             implicitHeight: 16
 
+            // Exact concentric circular Wi-Fi arcs clipped to 90° cone + solid center dot (macOS UI Kit).
             Shape {
                 anchors.centerIn: parent
                 width: 16
-                height: 12
+                height: 13
                 visible: indicators.networkKind === "wifi"
+                preferredRendererType: Shape.CurveRenderer
 
                 component Arc: ShapePath {
                     required property int threshold
                     strokeColor: indicators.networkLevel === -1 || indicators.networkLevel >= threshold
                         ? indicators.foreground : Qt.alpha(indicators.foreground, Theme.metrics.statusIndicators.networkInactiveOpacity)
-                    strokeWidth: 1.5
+                    strokeWidth: 1.7
                     capStyle: ShapePath.RoundCap
                     fillColor: "transparent"
                 }
 
-                Arc { threshold: 4; PathSvg { path: "M0.9 4.1 Q8 -2.2 15.1 4.1" } }
-                Arc { threshold: 3; PathSvg { path: "M3.5 6.5 Q8 2.5 12.5 6.5" } }
-                Arc { threshold: 2; PathSvg { path: "M5.9 8.8 Q8 7 10.1 8.8" } }
-                Arc { threshold: 1; PathSvg { path: "M7.9 11 h0.2" } }
+                Arc { threshold: 4; PathSvg { path: "M 1.4,4.8 A 9.3,9.3 0 0 1 14.6,4.8" } }
+                Arc { threshold: 3; PathSvg { path: "M 3.7,7.1 A 6.1,6.1 0 0 1 12.3,7.1" } }
+                Arc { threshold: 2; PathSvg { path: "M 5.9,9.3 A 3.0,3.0 0 0 1 10.1,9.3" } }
+                ShapePath {
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    fillColor: indicators.networkLevel === -1 || indicators.networkLevel >= 1
+                        ? indicators.foreground : Qt.alpha(indicators.foreground, Theme.metrics.statusIndicators.networkInactiveOpacity)
+                    PathSvg { path: "M 8.0,10.2 A 1.25,1.25 0 1 0 8.0,12.7 A 1.25,1.25 0 1 0 8.0,10.2 Z" }
+                }
             }
 
             Shape {
