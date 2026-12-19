@@ -1,9 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Sequoia.Launcher
-import Sequoia.Material
 import qs.design
 import qs.i18n
 import qs.services
@@ -13,13 +11,12 @@ FloatingWindow {
     property ShellScreen targetScreen: null
 
     visible: false
-    color: "transparent"
+    color: Theme.palette.surface.toolbar
     title: I18n.strings.aboutComputer
     implicitWidth: 284
-    implicitHeight: Math.max(300, Math.ceil(content.implicitHeight) + 52)
+    implicitHeight: Math.max(280, Math.ceil(content.implicitHeight) + 32)
     minimumSize: Qt.size(implicitWidth, implicitHeight)
     maximumSize: Qt.size(implicitWidth, implicitHeight)
-    BackgroundEffect.blurRegion: visible ? sheet.blurRegion : null
 
     readonly property string displaySummary: {
         const screens = ScreenService.connectedScreens || []
@@ -60,74 +57,22 @@ FloatingWindow {
         onActivated: about.close()
     }
 
-    GlassSurface {
+    Item {
         id: sheet
         focus: true
         anchors.fill: parent
-        windowOrigin: Qt.point(0, 0)
 
         Keys.onEscapePressed: about.close()
 
-        // Drag anywhere on the window chrome/background to move like a real Sequoia window.
+        // Allow dragging the window by its background in addition to the native titlebar.
         MouseArea {
             anchors.fill: parent
             onPressed: about.startSystemMove()
         }
 
-        // Traffic light window buttons on the right, matching desktop ButtonsOnRight = "IAX" (Minimize, Maximize, Close).
-        Row {
-            id: windowControls
-            anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 12 }
-            spacing: 8
-            z: 2
-
-            HoverHandler { id: controlsHover }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.system.yellow
-
-                StatusSymbol {
-                    anchors.centerIn: parent
-                    visible: controlsHover.hovered
-                    symbol: "minimize"
-                    scale: 0.55
-                    color: Theme.palette.surface.content
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: about.minimized = true }
-            }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.state.strongBorder
-            }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.system.red
-
-                StatusSymbol {
-                    anchors.centerIn: parent
-                    visible: controlsHover.hovered
-                    symbol: "close"
-                    scale: 0.55
-                    color: Theme.palette.surface.content
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: about.close() }
-            }
-        }
-
         ColumnLayout {
             id: content
-            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 36; leftMargin: 20; rightMargin: 20 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 12; leftMargin: 20; rightMargin: 20 }
             spacing: Theme.space.m
 
             // Minimalist vector hardware illustration (MacBook on laptops, Studio Display on desktops).

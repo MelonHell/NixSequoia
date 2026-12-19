@@ -76,9 +76,12 @@ def detect_gpus():
             if not any(cls in line for cls in ('"VGA compatible controller"', '"3D controller"', '"Display controller"')):
                 continue
             fields = re.findall(r'"([^"]*)"', line)
-            if len(fields) >= 4:
-                vendor, device = fields[2], fields[3]
-                vendor = re.sub(r"\b(Corporation|Inc\.?|Ltd\.?|Co\.?|Advanced Micro Devices,?)\b", "", vendor, flags=re.I).strip(" ,")
+            if len(fields) >= 3:
+                vendor, device = fields[1], fields[2]
+                vendor = re.sub(r"\[[^\]]*\]", "", vendor)
+                vendor = re.sub(r"\bAdvanced Micro Devices\b", "AMD", vendor, flags=re.I)
+                vendor = re.sub(r"\b(Corporation|Inc|Ltd|Co)\b\.?", "", vendor, flags=re.I)
+                vendor = re.sub(r"[\s,]+", " ", vendor).strip(" .")
                 bracket = re.search(r"\[([^\]]+)\]", device)
                 short_dev = bracket.group(1) if bracket else re.sub(r"\s*\(rev [^)]+\)", "", device).strip()
                 label = f"{vendor} {short_dev}".strip() if vendor and not short_dev.lower().startswith(vendor.lower().split()[0]) else short_dev

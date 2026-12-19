@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 import qs.design
@@ -15,13 +14,12 @@ FloatingWindow {
     property var runningApps: []
 
     visible: false
-    color: "transparent"
+    color: Theme.palette.surface.toolbar
     title: I18n.strings.forceQuitTitle
     implicitWidth: 340
-    implicitHeight: 360
-    minimumSize: Qt.size(340, 360)
-    maximumSize: Qt.size(340, 360)
-    BackgroundEffect.blurRegion: visible ? sheet.blurRegion : null
+    implicitHeight: 336
+    minimumSize: Qt.size(340, 336)
+    maximumSize: Qt.size(340, 336)
 
     function refreshApps(): void {
         const tasks = TaskService.tasks
@@ -82,11 +80,10 @@ FloatingWindow {
         onActivated: dialog.close()
     }
 
-    GlassSurface {
+    Item {
         id: sheet
         focus: true
         anchors.fill: parent
-        windowOrigin: Qt.point(0, 0)
 
         Keys.onEscapePressed: dialog.close()
 
@@ -95,61 +92,9 @@ FloatingWindow {
             onPressed: dialog.startSystemMove()
         }
 
-        // Traffic light window buttons on the right, matching desktop ButtonsOnRight = "IAX" (Minimize, Maximize, Close).
-        Row {
-            anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 12 }
-            spacing: 8
-            z: 2
-
-            HoverHandler { id: controlsHover }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.system.yellow
-
-                StatusSymbol {
-                    anchors.centerIn: parent
-                    visible: controlsHover.hovered
-                    symbol: "minimize"
-                    scale: 0.55
-                    color: Theme.palette.surface.content
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: dialog.minimized = true }
-            }
-
-            Rectangle { width: 12; height: 12; radius: height / 2; color: Theme.palette.state.strongBorder }
-
-            Rectangle {
-                width: 12
-                height: 12
-                radius: height / 2
-                color: Theme.palette.system.red
-
-                StatusSymbol {
-                    anchors.centerIn: parent
-                    visible: controlsHover.hovered
-                    symbol: "close"
-                    scale: 0.55
-                    color: Theme.palette.surface.content
-                }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: dialog.close() }
-            }
-        }
-
         ColumnLayout {
-            anchors { fill: parent; topMargin: 32; bottomMargin: 14; leftMargin: 14; rightMargin: 14 }
+            anchors { fill: parent; topMargin: 10; bottomMargin: 14; leftMargin: 14; rightMargin: 14 }
             spacing: Theme.space.m
-
-            ShellText {
-                Layout.fillWidth: true
-                text: I18n.strings.forceQuitTitle
-                role: ShellText.Section
-                horizontalAlignment: Text.AlignHCenter
-            }
 
             Rectangle {
                 Layout.fillWidth: true
