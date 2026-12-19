@@ -232,9 +232,11 @@ Item {
         layoutDescription: lockScreenUi.layoutLongName
         layoutInteractive: keyboardLayout.layoutsList && keyboardLayout.layoutsList.length > 1
         powerVisible: sessionManagement.canSuspend || sessionManagement.canReboot || sessionManagement.canShutdown
-        powerSelected: powerMenu.opened
-        onLayoutClicked: keyboardLayout.switchToNextLayout()
-        onPowerClicked: {
+        onLayoutRequested: {
+            keyboardLayout.switchToNextLayout()
+            if (lockScreenUi.promptOpen) authField.focusInput()
+        }
+        onPowerRequested: {
             if (powerMenu.opened) powerMenu.close()
             else powerMenu.popup(statusCluster, statusCluster.width - powerMenu.implicitWidth, statusCluster.height + 6)
         }
@@ -258,13 +260,13 @@ Item {
             visible: sessionManagement.canReboot
             height: visible ? implicitHeight : 0
             text: lockScreenUi.ru ? "Перезагрузить" : "Restart"
-            onTriggered: sessionManagement.reboot()
+            onTriggered: sessionManagement.requestReboot(SessionManagement.NoConfirmation)
         }
         MenuItem {
             visible: sessionManagement.canShutdown
             height: visible ? implicitHeight : 0
             text: lockScreenUi.ru ? "Выключить" : "Shut Down"
-            onTriggered: sessionManagement.shutdown()
+            onTriggered: sessionManagement.requestShutdown(SessionManagement.NoConfirmation)
         }
     }
 

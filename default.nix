@@ -7,5 +7,7 @@
   ];
 
   services.desktopManager.plasma6.enable = true;
-  services.displayManager.sddm.enable = lib.mkIf config.sequoia.sddm.enable (lib.mkDefault true);
+  services.displayManager.sddm.enable = lib.mkIf (
+    config.sequoia.greeter == "sddm" || config.sequoia.sddm.enable
+  ) (lib.mkDefault true);
 }

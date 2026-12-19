@@ -144,16 +144,18 @@ in
     (pkgs.callPackage ../packages/kde-rounded-corners { })
     baseIconPackage
   ]
-  ++ lib.optional config.sequoia.sddm.enable loginScreen;
+  ++ lib.optional (config.sequoia.greeter == "sddm" || config.sequoia.sddm.enable) loginScreen;
 
-  services.displayManager.sddm = lib.mkIf config.sequoia.sddm.enable {
-    theme = loginScreen.themeName;
-    extraPackages = [ pkgs.kdePackages.plasma-nm ];
-    settings.Theme = {
-      CursorTheme = sequoiaTheme.cursorTheme;
-      CursorSize = sequoiaAppearance.metrics.cursorSize;
-    };
-  };
+  services.displayManager.sddm =
+    lib.mkIf (config.sequoia.greeter == "sddm" || config.sequoia.sddm.enable)
+      {
+        theme = loginScreen.themeName;
+        extraPackages = [ pkgs.kdePackages.plasma-nm ];
+        settings.Theme = {
+          CursorTheme = sequoiaTheme.cursorTheme;
+          CursorSize = sequoiaAppearance.metrics.cursorSize;
+        };
+      };
 
   environment.sessionVariables.XDG_DATA_DIRS = [ "/etc/sequoia/icons/share" ];
 

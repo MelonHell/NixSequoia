@@ -22,6 +22,7 @@ in
     ./apps/firefox
     ./nixos/dolphin.nix
     (import ./nixos/appearance.nix { inherit apple-fonts sequoiaTheme; })
+    (import ./nixos/greeter.nix { inherit sequoiaTheme; })
   ];
 
   options.sequoia = {
@@ -38,10 +39,19 @@ in
       default = null;
       description = "Optional custom wallpaper path overriding the default Sequoia wallpaper.";
     };
+    greeter = lib.mkOption {
+      type = lib.types.enum [
+        "greetd"
+        "sddm"
+        "none"
+      ];
+      default = "greetd";
+      description = "Login screen backend: 'greetd' (fast Quickshell Sequoia greeter), 'sddm' (legacy SDDM theme), or 'none'.";
+    };
     sddm.enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
-      description = "Whether to enable and configure the Sequoia SDDM login screen theme.";
+      default = false;
+      description = "Legacy toggle; prefer sequoia.greeter = 'sddm' or 'greetd'.";
     };
     lockscreen.enable = lib.mkOption {
       type = lib.types.bool;

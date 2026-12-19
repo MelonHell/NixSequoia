@@ -84,11 +84,17 @@
           inherit pkgs shellConfig;
           plasmaDesktop = plasmaPreview.pkgs.kdePackages.plasma-desktop;
           sequoiaTheme = fromSystem "sequoia-theme";
-          sequoiaSddm = fromSystem "sequoia-sddm";
+          sequoiaSddm = pkgs.callPackage ./packages/sequoia-sddm {
+            inherit (fromSystem "sequoia-theme") sessionArtwork;
+          };
+          sequoiaGreeter = fromSystem "sequoia-greeter";
         }
         // {
           wayland-integration = import ./checks/wayland-integration.nix {
             inherit inputs pkgs shellConfig;
+          };
+          greeter-integration = import ./checks/greeter-integration.nix {
+            inherit inputs pkgs;
           };
           telegram-theme = pkgs.callPackage ./apps/telegram/check.nix { };
           sequoia-icons = pkgs.callPackage ./packages/sequoia-icons/check.nix { };

@@ -4,6 +4,7 @@
   plasmaDesktop,
   sequoiaTheme,
   sequoiaSddm,
+  sequoiaGreeter,
 }:
 
 let
@@ -75,6 +76,7 @@ in
   plasma-qml = pkgs.runCommand "check-plasma-qml" { nativeBuildInputs = [ pkgs.findutils ]; } ''
     ${compile "${plasmaDesktop}/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"}
     ${compile "${sequoiaSddm}/share/sddm/themes/sequoia"}
+    ${compile "${sequoiaGreeter}/share/sequoia-greeter"}
     ${compile "${sequoiaTheme}/share/plasma/look-and-feel"}
     touch "$out"
   '';
