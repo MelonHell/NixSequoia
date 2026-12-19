@@ -38,12 +38,6 @@ DockMenu {
         onTriggered: ShellPreferences.setWindowPreviews(checked)
     }
     ShellMenuItem {
-        text: I18n.strings.minimizedThumbnails
-        checkable: true
-        checked: ShellPreferences.minimizedThumbnails
-        onTriggered: ShellPreferences.setMinimizedThumbnails(checked)
-    }
-    ShellMenuItem {
         text: I18n.strings.highContrast
         checkable: true
         checked: ShellPreferences.highContrast

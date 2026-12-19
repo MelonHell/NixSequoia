@@ -10,7 +10,7 @@ DockPopup {
     id: picker
     required property TaskTile taskTile
     owner: taskTile
-    grabFocus: false
+    grabFocus: true
     readonly property int cardWidth: 176
     implicitWidth: Math.max(1, Math.min((ownerScreen?.width ?? 0) - 12, Math.min(4, taskTile.windows || 1) * cardWidth + 16))
     implicitHeight: 144
@@ -36,16 +36,9 @@ DockPopup {
     }
     onVisibleChanged: {
         if (visible) refresh()
-        else { rows = []; grabFocus = false }
+        else rows = []
     }
-    onGrabFocusChanged: if (grabFocus) Qt.callLater(() => preview.currentItem?.focusCard())
-    onRowsChanged: if (grabFocus) Qt.callLater(() => preview.currentItem?.focusCard())
-    Connections {
-        target: ShellPreferences
-        function onWindowPreviewsChanged() {
-            if (!picker.grabFocus && !ShellPreferences.windowPreviews) picker.close()
-        }
-    }
+    onRowsChanged: if (visible && grabFocus) Qt.callLater(() => preview.currentItem?.focusCard())
     Connections {
         target: picker.taskTile.tasks
         enabled: picker.visible
@@ -60,16 +53,6 @@ DockPopup {
         function onRowsMoved() { Qt.callLater(picker.refresh) }
         function onModelReset() { Qt.callLater(picker.refresh) }
         function onLayoutChanged() { Qt.callLater(picker.refresh) }
-    }
-    Timer {
-        interval: Theme.delay.taskPreview
-        running: picker.visible && !picker.grabFocus && !picker.taskTile.hovered && !previewHover.hovered
-        onTriggered: picker.close()
-    }
-    Item {
-        anchors.fill: parent
-        z: 1
-        HoverHandler { id: previewHover; blocking: false }
     }
     ShellListView {
         id: preview

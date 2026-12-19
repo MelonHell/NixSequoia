@@ -21,9 +21,18 @@ DockTile {
     }
     readonly property bool group: !!model.IsGroupParent
     readonly property int windows: group ? model.ChildCount : (model.IsWindow ? 1 : 0)
+    readonly property bool isActiveApp: {
+        if (windows <= 0) return false
+        if (model.IsActive) return true
+        const activeIdx = tasks.activeTask
+        if (!activeIdx.valid) return false
+        return group ? (activeIdx.parent.valid && activeIdx.parent.row === index) : (activeIdx.row === index)
+    }
     title: model.AppName || model.display || ""
     icon: model.decoration
     running: windows > 0
+    active: isActiveApp
+    windowCount: windows
     urgent: !!model.IsDemandingAttention || !!indicator.urgent
     launching: !!model.IsStartup
     separatorAfter: pinned && ShellPreferences.separators.includes(String(launcher))
@@ -33,6 +42,15 @@ DockTile {
     badge: indicator["count-visible"] ? Number(indicator.count || 0) : 0
     progress: indicator["progress-visible"] ? Number(indicator.progress || 0) : -1
     reorderable: true
+    dragHidden: dock.dragSourceIndex === index
+    dragShift: {
+        const from = dock.dragSourceIndex
+        const to = dock.dragTargetIndex
+        if (from < 0 || to < 0 || dock.dragDetaching || index === from) return 0
+        if (from < to && index > from && index <= to) return -dock.dragPitch
+        if (from > to && index >= to && index < from) return dock.dragPitch
+        return 0
+    }
     previewAvailable: running
     cyclesOnWheel: running
     lazyMenu: menuLoader
@@ -92,17 +110,27 @@ DockTile {
     onGroupChanged: geometryTimer.restart()
     Component.onCompleted: geometryTimer.restart()
     onActivated: (button, modifiers) => {
-        cancelPreviewDelay()
-        if (preview?.visible) preview.close()
         if (button === Qt.MiddleButton || (modifiers & Qt.ShiftModifier)) {
+            if (preview?.visible) preview.close()
             if (model.CanLaunchNewInstance || model.IsLauncher) {
                 launchAnimation()
                 tasks.requestNewInstance(task())
             }
-        } else {
-            if (!running) launchAnimation()
-            cycle(1, true)
+            return
         }
+        if (!running) {
+            if (preview?.visible) preview.close()
+            launchAnimation()
+            cycle(1, false)
+            return
+        }
+        if (windows > 1) {
+            if (preview?.visible) preview.close()
+            else showWindows()
+            return
+        }
+        if (preview?.visible) preview.close()
+        cycle(1, true)
     }
     onScrolled: direction => cycle(direction, false)
     acceptsFileDrops: true
@@ -114,21 +142,15 @@ DockTile {
         }
         tasks.requestOpenUrls(task(), urls)
     }
-    onDragMoved: sceneX => dock.updateTaskDrag(index, sceneX)
+    onDragStarted: (sceneX, sceneY) => dock.startTaskDrag(index, icon, width, pinned, sceneX, sceneY)
+    onDragMoved: (sceneX, sceneY) => dock.updateTaskDrag(index, sceneX, sceneY)
     onDragCancelled: dock.cancelTaskDrag()
-    onReordered: sceneX => dock.moveTask(index, sceneX)
+    onReordered: (sceneX, sceneY) => dock.finishTaskDrag(index, sceneX, sceneY)
 
     function showWindows() {
+        dock.closePreviews(tile)
         const picker = ensurePreview()
         if (!picker) return
-        if (picker.visible && !picker.grabFocus) {
-            picker.close()
-            Qt.callLater(() => {
-                picker.grabFocus = true
-                picker.open()
-            })
-            return
-        }
         picker.grabFocus = true
         picker.open()
     }

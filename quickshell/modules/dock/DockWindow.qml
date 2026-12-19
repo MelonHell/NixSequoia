@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Wayland
 import Sequoia.Launcher
 import Sequoia.Material
+import org.kde.kirigami as Kirigami
+import org.kde.taskmanager as TaskManager
 import qs.design
 import qs.services
 import qs.i18n
@@ -50,11 +52,12 @@ ShellWindow {
         return !hidden && visible && tile.visible
             && tile.x + tile.width > viewport.contentX && tile.x < viewport.contentX + viewport.width
     }
-    readonly property DockTile tooltipTile: !hidden && openPopups === 0
+    readonly property DockTile tooltipTile: !hidden && openPopups === 0 && dragSourceIndex < 0
         ? layoutItems.find(item => item instanceof DockTile && item.tooltipAvailable) ?? null : null
     property real pointerX: 0
     // Popups anchor to a tile once, so the icons must not shrink while one is open.
-    property real magnificationStrength: (pointerHovered || openPopups > 0) && ShellPreferences.magnify && !hidden ? 1 : 0
+    // Freeze magnification at resting scale during drag-and-drop so icons slide cleanly like macOS.
+    property real magnificationStrength: (pointerHovered || openPopups > 0) && dragSourceIndex < 0 && ShellPreferences.magnify && !hidden ? 1 : 0
     Behavior on magnificationStrength { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
 
     function scaleFor(tile: Item): real {
@@ -70,62 +73,37 @@ ShellWindow {
     property int fileDragTiles: 0
     readonly property var workspacePopups: new Set()
     property var hoveredFocus: null
-    property var keyboardSnapshot: null
-    readonly property bool keyboardHere: contentItem.Window.active
 
     function rememberPointerFocus(): void {
         const snapshot = PopupFocus.remember(null)
         if (snapshot) hoveredFocus = snapshot
     }
 
-    function trackPopupFocus(): void {
-        if (!keyboardHere || !screen) return
-        PopupFocus.open(panel, screen, false, hoveredFocus ?? keyboardSnapshot)
-        PopupFocus.capture(panel)
-    }
-    onKeyboardHereChanged: {
-        if (keyboardHere) {
-            keyboardSnapshot = PopupFocus.remember(null) ?? hoveredFocus
-            trackPopupFocus()
-            if (!openPopups) releaseFocus.restart()
-        } else {
-            keyboardSnapshot = null
-            if (!openPopups && !releaseFocus.running) PopupFocus.close(panel)
-        }
-    }
     onOpenPopupsChanged: {
-        if (openPopups > 0) {
-            releaseFocus.stop()
-            trackPopupFocus()
-        } else {
-            if (hover.hovered) pointerX = hover.point.position.x
-            releaseFocus.restart()
-        }
-    }
-    Timer {
-        id: releaseFocus
-        interval: Theme.delay.debounce
-        onTriggered: PopupFocus.close(panel)
+        if (openPopups === 0 && hover.hovered)
+            pointerX = hover.point.position.x
     }
     Component.onDestruction: PopupFocus.close(panel)
 
     function closeWorkspacePopups(): void {
         hoveredFocus = null
-        keyboardSnapshot = null
-        for (const item of layoutItems) {
-            if (item instanceof DockTile) item.cancelPreviewDelay()
-        }
         for (const holder of Array.from(workspacePopups)) {
             const popup = holder.heldPopup
             if (popup?.dismiss) popup.dismiss()
             else popup?.close()
         }
-        releaseFocus.stop()
         PopupFocus.close(panel)
     }
 
     property int dragSourceIndex: -1
     property int dragTargetIndex: -1
+    property var dragIcon: ""
+    property real dragPitch: 0
+    property real dragLocalX: 0
+    property real dragLocalY: 0
+    property bool dragCanDetach: false
+    readonly property bool dragDetaching: dragSourceIndex >= 0 && dragCanDetach
+        && dragLocalY < plate.y - metrics.baseSize * 0.85
 
     function hasOpenPreview(exceptTile): bool {
         return layoutItems.some(item => item instanceof DockTile && item !== exceptTile && !!item.preview?.visible)
@@ -133,10 +111,8 @@ ShellWindow {
 
     function closePreviews(exceptTile): void {
         for (const item of layoutItems) {
-            if (item instanceof DockTile && item !== exceptTile) {
-                item.cancelPreviewDelay()
-                if (item.preview?.visible) item.preview.close()
-            }
+            if (item instanceof DockTile && item !== exceptTile && item.preview?.visible)
+                item.preview.close()
         }
     }
 
@@ -165,32 +141,67 @@ ShellWindow {
         return urls.some(u => ApplicationLauncher.desktopIdForUrl(u) !== "" || ApplicationLauncher.isDirectory(u))
     }
 
-    function taskTargetIndex(sceneX): int {
+    function taskTargetIndex(localX): int {
         if (taskItems.count <= 0) return -1
         for (let i = 0; i < taskItems.count; i++) {
             const target = taskItems.itemAt(i)
             if (!target) continue
-            const left = target.mapToGlobal(0, 0).x
-            if (i === 0 && sceneX < left) return 0
-            if (sceneX >= left && sceneX < left + target.width) return i
-            if (i === taskItems.count - 1 && sceneX >= left + target.width) return taskItems.count - 1
+            // Use resting row coordinates (ignoring Translate shift) so boundaries stay rock-solid while dragging.
+            const left = panel.rowLeft + target.x
+            if (i === 0 && localX < left) return 0
+            if (localX >= left && localX < left + target.width) return i
+            if (i === taskItems.count - 1 && localX >= left + target.width) return taskItems.count - 1
         }
         return -1
     }
 
-    function updateTaskDrag(from, sceneX) {
+    function startTaskDrag(from, iconSource, pitch, canDetach, sceneX, sceneY) {
+        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
+        dragIcon = iconSource
+        dragPitch = pitch
+        dragCanDetach = canDetach
+        dragLocalX = local.x
+        dragLocalY = local.y
         dragSourceIndex = from
-        dragTargetIndex = taskTargetIndex(sceneX)
+        dragTargetIndex = from
+    }
+
+    function updateTaskDrag(from, sceneX, sceneY) {
+        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
+        dragLocalX = local.x
+        dragLocalY = local.y
+        dragSourceIndex = from
+        dragTargetIndex = dragDetaching ? from : taskTargetIndex(local.x)
     }
 
     function cancelTaskDrag() {
         dragSourceIndex = -1
         dragTargetIndex = -1
+        dragIcon = ""
+        dragPitch = 0
+        dragCanDetach = false
+    }
+
+    function finishTaskDrag(from, sceneX, sceneY) {
+        const local = panel.contentItem.mapFromGlobal(sceneX, sceneY)
+        dragLocalX = local.x
+        dragLocalY = local.y
+        const detaching = dragDetaching
+        const targetIndex = detaching ? -1 : taskTargetIndex(local.x)
+        cancelTaskDrag()
+        if (detaching) {
+            const idx = TaskService.tasks.makeModelIndex(from)
+            const url = TaskService.tasks.data(idx, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon)
+            if (url) TaskService.tasks.requestRemoveLauncher(url)
+            return
+        }
+        if (targetIndex >= 0 && from !== targetIndex && TaskService.tasks.move(from, targetIndex))
+            TaskService.tasks.syncLaunchers()
     }
 
     function moveTask(from, sceneX) {
-        const targetIndex = taskTargetIndex(sceneX)
-        cancelTaskDrag()
+        const localX = panel.contentItem.mapFromGlobal(sceneX, 0).x
+        const targetIndex = taskTargetIndex(localX)
         if (targetIndex >= 0 && from !== targetIndex && TaskService.tasks.move(from, targetIndex))
             TaskService.tasks.syncLaunchers()
     }
@@ -202,9 +213,9 @@ ShellWindow {
         + tooltip.height + tooltip.gap + 12)
     exclusiveZone: ShellPreferences.hideMode === ShellPreferences.AlwaysVisible ? Math.ceil(shelfDepth) : 0
     namespace: "sequoia-dock"
-    // KWin refuses the popup grab of a menu unless this surface can take the keyboard (None and a switch to OnDemand on open both lose the menu).
-    // A click therefore deactivates the focused window; PopupFocus gives it back after the popups close.
-    keyboardFocus: WlrKeyboardFocus.OnDemand
+    // Keep keyboard focus off the dock surface so clicks never deactivate the focused application window.
+    // Popups and context menus take keyboard input via their own native Wayland grab.
+    keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: hitArea }
     BackgroundEffect.blurRegion: shelf.y < panel.height ? plate.blurRegion : null
 
@@ -212,9 +223,12 @@ ShellWindow {
         id: autoHide
         dodgeWindows: ShellPreferences.hideMode === ShellPreferences.DodgeWindows
         alwaysHide: ShellPreferences.hideMode === ShellPreferences.AutoHide
-        // Wayland sends no pointer motion during a drag, so a dragged file is what reveals a hidden dock.
-        hovered: panel.pointerHovered || fileDrag.containsDrag
-        held: panel.openPopups > 0 || panel.fileDragTiles > 0
+        // Wayland sends no pointer motion during a drag, so a dragged file reveals a hidden dock immediately.
+        hovered: panel.pointerHovered
+        immediateReveal: fileDrag.containsDrag
+        held: panel.openPopups > 0 || panel.fileDragTiles > 0 || panel.dragSourceIndex >= 0
+        revealDelay: Theme.delay.dockReveal
+        fullscreenRevealDelay: Theme.delay.dockRevealFullscreen
         screenGeometry: panel.screen
             ? Qt.rect(panel.screen.x, panel.screen.y, panel.screen.width, panel.screen.height)
             : Qt.rect(0, 0, 0, 0)
@@ -230,12 +244,19 @@ ShellWindow {
     }
     Item {
         id: hitArea
-        readonly property real activeHeight: Math.max(panel.shelfDepth,
-            panel.pointerHovered || panel.openPopups > 0 ? row.height + panel.metrics.edgeMargin : panel.shelfDepth)
+        readonly property real activeHeight: panel.dragSourceIndex >= 0
+            ? panel.height
+            : Math.max(panel.shelfDepth,
+                panel.pointerHovered || panel.openPopups > 0 ? row.height + panel.metrics.edgeMargin : panel.shelfDepth)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: panel.hidden && shelf.y >= panel.height - autoHide.revealThickness ? panel.width : plate.width
-        height: Math.max(autoHide.revealThickness, Math.ceil(activeHeight - shelf.y))
+        // Keep the reveal trigger narrow to the dock's own width so bottom corners never trigger or bounce the dock.
+        width: panel.dragSourceIndex >= 0
+            ? panel.width
+            : Math.min(panel.width, Math.max(plate.width, panel.restingPlateWidth) + 24)
+        height: panel.dragSourceIndex >= 0
+            ? panel.height
+            : Math.max(autoHide.revealThickness, Math.ceil(activeHeight - shelf.y))
         PointerPresence {
             id: pointerPresence
             anchors.fill: parent
@@ -353,10 +374,6 @@ ShellWindow {
                 }
                 ResizeHandle { dock: panel }
                 Repeater {
-                    model: TaskService.minimizedTasks
-                    MinimizedTile { dock: panel }
-                }
-                Repeater {
                     model: DockFolders.ordered
                     StackTile {
                         required property FolderContents modelData
@@ -365,24 +382,40 @@ ShellWindow {
                     }
                 }
             }
-            Rectangle {
-                id: dragIndicator
-                readonly property Item targetItem: panel.dragTargetIndex >= 0 ? taskItems.itemAt(panel.dragTargetIndex) : null
-                visible: panel.dragSourceIndex >= 0 && panel.dragTargetIndex >= 0
-                    && panel.dragTargetIndex !== panel.dragSourceIndex && !!targetItem
-                z: 20
-                width: 3
-                height: Math.round(panel.metrics.baseSize * 0.85)
-                radius: Theme.radius.tiny
-                color: Theme.palette.control.accent
-                x: {
-                    if (!targetItem) return 0
-                    return panel.dragTargetIndex > panel.dragSourceIndex
-                        ? targetItem.x + targetItem.interactiveWidth - width / 2
-                        : targetItem.x - width / 2
-                }
-                y: row.height - panel.metrics.artworkBottomInset - height
-                Behavior on x { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
+        }
+    }
+    // Floating icon following the cursor while reordering or dragging up to unpin (macOS style).
+    Item {
+        id: dragGhost
+        visible: panel.dragSourceIndex >= 0
+        z: 30
+        property real size: Math.round(panel.metrics.baseSize * (panel.dragDetaching ? 0.92 : 1.08))
+        x: Math.round(panel.dragLocalX - size / 2)
+        y: Math.round(Math.max(4, Math.min(panel.height - size - 4, panel.dragLocalY - size / 2)))
+        width: size
+        height: size
+        opacity: panel.dragDetaching ? 0.55 : 0.95
+        Behavior on opacity { NumberAnimation { duration: Theme.motion.instant } }
+        Behavior on size { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
+
+        Kirigami.Icon {
+            anchors.fill: parent
+            source: panel.dragIcon
+            roundToIconSize: false
+            animated: false
+        }
+        Rectangle {
+            visible: panel.dragDetaching
+            anchors { right: parent.right; top: parent.top }
+            width: 18
+            height: 18
+            radius: height / 2
+            color: Theme.palette.system.red
+            StatusSymbol {
+                anchors.centerIn: parent
+                symbol: "close"
+                scale: 0.68
+                color: Theme.palette.selection.foreground
             }
         }
     }

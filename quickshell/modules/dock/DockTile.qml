@@ -12,6 +12,8 @@ Item {
     required property string title
     required property var icon
     property bool running: false
+    property bool active: false
+    property int windowCount: running ? 1 : 0
     property bool urgent: false
     property bool launching: false
     property int attentionBounces: 0
@@ -23,29 +25,39 @@ Item {
     property bool cyclesOnWheel: false
     property bool acceptsFileDrops: false
     property bool reorderable: false
+    property real dragShift: 0
+    property bool dragHidden: false
     property DockMenu menu
     property DockPopup preview
     property LazyLoader lazyMenu
     property LazyLoader lazyPreview
     signal activated(int button, int modifiers)
     signal scrolled(int direction)
-    signal dragMoved(real sceneX)
+    signal dragStarted(real sceneX, real sceneY)
+    signal dragMoved(real sceneX, real sceneY)
     signal dragCancelled()
-    signal reordered(real sceneX)
+    signal reordered(real sceneX, real sceneY)
     signal filesDropped(var urls)
 
     readonly property bool hovered: mouse.containsMouse
     readonly property bool dragging: mouse.dragging
-    readonly property bool directPreview: previewAvailable && ShellPreferences.windowPreviews
     readonly property int interactiveWidth: iconHeight + dock.metrics.spacing
     readonly property bool tooltipAvailable: visible && hovered && !mouse.pressed && !mouse.dragging
+        && dock.dragSourceIndex < 0
         && title.trim().length > 0 && mouse.mouseX < interactiveWidth
-        && !(menu?.visible ?? false) && !(preview?.visible ?? false) && !directPreview
+        && !(menu?.visible ?? false) && !(preview?.visible ?? false)
     readonly property point tooltipAnchor: Qt.point(glyph.x + glyph.width / 2, 0)
     readonly property int iconHeight: Math.round(dock.metrics.baseSize * dock.scaleFor(tile))
     width: interactiveWidth + (separatorAfter ? dock.metrics.sectionWidth : 0)
     height: iconHeight + dock.metrics.artworkBottomInset
     anchors.bottom: parent.bottom
+    transform: Translate {
+        x: tile.dragShift
+        Behavior on x {
+            enabled: tile.dock.dragSourceIndex >= 0
+            NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic }
+        }
+    }
     Accessible.role: Accessible.Button
     Accessible.name: title
     Accessible.onPressAction: activated(Qt.LeftButton, Qt.NoModifier)
@@ -56,14 +68,13 @@ Item {
     Keys.onMenuPressed: event => showMenu(event.modifiers)
 
     function showMenu(modifiers) {
-        cancelPreviewDelay()
         dock.closePreviews(tile)
         if (preview) preview.close()
         if (lazyMenu) lazyMenu.active = true
         if (menu) menu.popupForTile(tile, modifiers)
     }
 
-    function cancelPreviewDelay(): void { delay.stop() }
+    function cancelPreviewDelay(): void {}
 
     function ensurePreview(): DockPopup {
         if (lazyPreview) lazyPreview.active = true
@@ -102,10 +113,8 @@ Item {
         roundToIconSize: false
         Loader { anchors.fill: parent; sourceComponent: tile.artwork }
         animated: false
-        opacity: tile.dragging ? 0.55 : (tile.menu?.visible ?? false) ? 0.65 : 1
-        scale: tile.dragging ? 1.06 : 1
+        opacity: tile.dragHidden ? 0 : (tile.menu?.visible ?? false) ? 0.65 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.motion.instant } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.instant; easing.type: Easing.OutCubic } }
         property real bounceOffset: 0
         SequentialAnimation on bounceOffset {
             id: bounce
@@ -127,7 +136,7 @@ Item {
         }
         Rectangle {
             id: badgeBubble
-            visible: tile.badge > 0
+            visible: tile.badge > 0 && !tile.dragHidden
             anchors { right: parent.right; top: parent.top; topMargin: 1.5 }
             radius: height / 2
             width: Math.max(height, label.implicitWidth + 8)
@@ -139,7 +148,7 @@ Item {
     Rectangle {
         anchors { horizontalCenter: glyph.horizontalCenter; bottom: glyph.bottom; bottomMargin: 2 }
         width: glyph.width * 0.7; height: 5; radius: Theme.radius.tiny
-        visible: tile.progress >= 0
+        visible: tile.progress >= 0 && !tile.dragHidden
         color: Theme.palette.control.track
         Rectangle { width: parent.width * Math.min(1, tile.progress); height: parent.height; radius: Theme.radius.tiny; color: Theme.palette.control.accent }
     }
@@ -153,13 +162,23 @@ Item {
         if (!bounce.running) bounce.start()
     }
 
-    Rectangle {
+    // GNOME-style multi-dot window count indicator (1..4 dots), brighter when focused.
+    Row {
         anchors.horizontalCenter: glyph.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: dock.metrics.indicatorBottomInset
-        width: 4; height: 4; radius: Theme.radius.tiny
-        visible: tile.running
-        color: Theme.materials.dock.runningIndicator
+        spacing: 3
+        visible: !tile.dragHidden && tile.windowCount > 0
+
+        Repeater {
+            model: Math.min(4, Math.max(0, tile.windowCount))
+            Rectangle {
+                width: 4
+                height: 4
+                radius: Theme.radius.tiny
+                color: tile.active ? Theme.palette.text.label : Theme.materials.dock.runningIndicator
+            }
+        }
     }
     Rectangle {
         anchors.fill: parent
@@ -177,43 +196,35 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         preventStealing: tile.reorderable && !tile.dock.overflowing
         property real startX: 0
+        property real startY: 0
         property bool dragging: false
         property int wheelDelta: 0
         property bool pixelWheel: false
-        onEntered: {
-            const hadPreview = dock.hasOpenPreview(tile)
-            dock.closePreviews(tile)
-            if (tile.directPreview && !tile.menu?.visible) {
-                if (hadPreview || Theme.delay.dockPreview <= 0)
-                    tile.ensurePreview()?.open()
-                else
-                    delay.restart()
-            }
-        }
-        onExited: delay.stop()
         onPressed: event => {
-            delay.stop()
             if (event.button === Qt.RightButton) dock.rememberPointerFocus()
-            startX = mapToGlobal(event.x, event.y).x
+            const p = mapToGlobal(event.x, event.y)
+            startX = p.x
+            startY = p.y
             dragging = false
         }
         onPositionChanged: event => {
             if (tile.reorderable && (pressedButtons & Qt.LeftButton)) {
-                const sceneX = mapToGlobal(event.x, event.y).x
-                if (!dragging && Math.abs(sceneX - startX) >= Qt.styleHints.startDragDistance) {
+                const p = mapToGlobal(event.x, event.y)
+                if (!dragging && Math.hypot(p.x - startX, p.y - startY) >= Qt.styleHints.startDragDistance) {
                     dragging = true
                     dock.closePreviews(null)
+                    tile.dragStarted(p.x, p.y)
                 }
-                if (dragging) tile.dragMoved(sceneX)
+                if (dragging) tile.dragMoved(p.x, p.y)
             }
         }
         onReleased: event => {
             if (event.button === Qt.RightButton) {
                 tile.showMenu(event.modifiers)
             } else if (dragging) {
-                const sceneX = mapToGlobal(event.x, event.y).x
+                const p = mapToGlobal(event.x, event.y)
                 dragging = false
-                tile.reordered(sceneX)
+                tile.reordered(p.x, p.y)
             } else if (containsMouse) {
                 tile.activated(event.button, event.modifiers)
             }
@@ -253,14 +264,6 @@ Item {
                 tile.filesDropped(event.urls)
                 event.acceptProposedAction()
             }
-        }
-    }
-    Timer {
-        id: delay
-        interval: Theme.delay.dockPreview
-        onTriggered: {
-            if (mouse.containsMouse && tile.previewAvailable && ShellPreferences.windowPreviews && !tile.menu?.visible)
-                tile.ensurePreview()?.open()
         }
     }
 }
