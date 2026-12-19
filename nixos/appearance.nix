@@ -31,6 +31,39 @@ let
       ''
         install -Dm644 "$src" "$out/share/fonts/truetype/AppleColorEmoji.ttf"
       '';
+  sfProFonts = apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-pro;
+  whitesurIcons = pkgs.whitesur-icon-theme.override { themeVariants = [ "default" ]; };
+  mactahoeIcons = pkgs.callPackage ../packages/mactahoe-icon-theme { };
+  iconsCfg = config.sequoia.icons;
+  isDark = sequoiaAppearance.scheme.dark;
+  useTahoe = iconsCfg.style == "tahoe";
+  whitesurVariant = if isDark then "WhiteSur-dark" else "WhiteSur";
+  mactahoeVariant = if isDark then "MacTahoe-dark" else "MacTahoe";
+  breezeVariant = if isDark then "breeze-dark" else "breeze";
+  iconInherits = lib.optional useTahoe mactahoeVariant ++ [
+    whitesurVariant
+    breezeVariant
+    "hicolor"
+  ];
+  baseThemeDirs = lib.optional useTahoe "${mactahoeIcons}/share/icons/${mactahoeVariant}" ++ [
+    "${whitesurIcons}/share/icons/${whitesurVariant}"
+  ];
+  sequoiaIcons = pkgs.callPackage ../packages/sequoia-icons {
+    themeName = sequoiaTheme.iconTheme;
+    inherit (iconsCfg)
+      style
+      overrides
+      autoWrapMissing
+      autoWrapExclude
+      ;
+    dark = isDark;
+    inherits = iconInherits;
+    inherit baseThemeDirs;
+    scanDirs = lib.optionals iconsCfg.autoWrapMissing (
+      [ "${config.system.path}/share" ] ++ iconsCfg.extraScanPaths
+    );
+    fontPath = "${sfProFonts}/share/fonts";
+  };
 in
 {
   fonts = {
@@ -59,8 +92,9 @@ in
     (pkgs.libsForQt5.qtstyleplugin-kvantum.override { qt6Kvantum = kvantumThemes; })
     pkgs.qt6Packages.qtstyleplugin-kvantum
     (pkgs.callPackage ../packages/kde-rounded-corners { })
-    (pkgs.whitesur-icon-theme.override { themeVariants = [ "default" ]; })
+    whitesurIcons
   ]
+  ++ lib.optional useTahoe mactahoeIcons
   ++ lib.optional config.sequoia.sddm.enable loginScreen;
 
   services.displayManager.sddm = lib.mkIf config.sequoia.sddm.enable {
@@ -71,6 +105,8 @@ in
       CursorSize = sequoiaAppearance.metrics.cursorSize;
     };
   };
+
+  environment.sessionVariables.XDG_DATA_DIRS = [ "/etc/sequoia/icons/share" ];
 
   environment.etc =
     lib.mapAttrs' (
@@ -86,6 +122,8 @@ in
       "xdg/kdeglobals".source = sequoiaTheme.kdeglobals;
       # The patched Plasma lock screen links its artwork from here.
       "sequoia/session".source = sequoiaTheme.sessionArtwork;
+      # Overlay icon theme exposed via XDG_DATA_DIRS (outside systemPackages so autoWrapMissing can scan config.system.path).
+      "sequoia/icons/share".source = "${sequoiaIcons}/share";
     };
   programs.dconf.profiles.user.databases = [ { settings = sequoiaTheme.gtkDconfSettings; } ];
 }

@@ -40,7 +40,8 @@ let
   qs = pkgs.runCommand "qs-with-tools" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; } ''
     makeWrapper ${pkgs.quickshell}/bin/qs "$out/bin/qs" \
       --suffix PATH : ${lib.makeBinPath ([ pkgs.pipewire ] ++ helpers)} \
-      --prefix QML2_IMPORT_PATH : ${launcher}/lib/qt-6/qml:${material}/lib/qt-6/qml
+      --prefix QML2_IMPORT_PATH : ${launcher}/lib/qt-6/qml:${material}/lib/qt-6/qml \
+      --prefix XDG_DATA_DIRS : /etc/sequoia/icons/share
   '';
   # The old id stays: kglobalaccel keeps the shortcut under it, and a new id would leave Meta bound to the stale entry.
   spotlightDesktopId = "org.melonhell.new-ui-spotlight.desktop";
@@ -84,7 +85,10 @@ in
       shellTree
       launcher
       material
-    ];
+    ]
+    ++ lib.optional (
+      config.environment.etc ? "sequoia/icons/share"
+    ) config.environment.etc."sequoia/icons/share".source;
     unitConfig = {
       StartLimitIntervalSec = 60;
       StartLimitBurst = 5;

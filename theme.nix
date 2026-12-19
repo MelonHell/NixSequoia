@@ -48,6 +48,110 @@ in
       default = true;
       description = "Whether to patch Plasma's lock screen with the Sequoia lock screen theme.";
     };
+    icons = {
+      style = lib.mkOption {
+        type = lib.types.enum [
+          "sequoia"
+          "tahoe"
+        ];
+        default = "sequoia";
+        description = "Icon design base: 'sequoia' (WhiteSur + Sequoia squircle) or 'tahoe' (MacTahoe + Liquid Glass squircle).";
+      };
+      autoWrapMissing = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Automatically wrap uncovered system desktop app icons into Sequoia/Tahoe squircles.";
+      };
+      extraScanPaths = lib.mkOption {
+        type = lib.types.listOf (lib.types.either lib.types.path lib.types.str);
+        default = [ ];
+        description = "Additional XDG share directories to scan for uncovered desktop icons when autoWrapMissing is enabled.";
+      };
+      autoWrapExclude = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Icon names to skip during automatic squircle wrapping.";
+      };
+      overrides = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options = {
+              alias = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "Name of an existing icon in the base icon theme to symlink.";
+              };
+              source = lib.mkOption {
+                type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+                default = null;
+                description = "Path to a ready-made SVG, PNG, JPEG, WebP, or ICNS icon file.";
+              };
+              generate = lib.mkOption {
+                type = lib.types.nullOr (
+                  lib.types.submodule {
+                    options = {
+                      foreground = lib.mkOption {
+                        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+                        default = null;
+                        description = "Source logo/image (SVG, PNG, JPEG, WebP, or ICNS) to place into a macOS squircle.";
+                      };
+                      text = lib.mkOption {
+                        type = lib.types.nullOr lib.types.str;
+                        default = null;
+                        description = "Monogram text (1–4 chars) when generating an icon without a foreground image.";
+                      };
+                      mode = lib.mkOption {
+                        type = lib.types.enum [
+                          "auto"
+                          "badge"
+                          "crop"
+                        ];
+                        default = "badge";
+                        description = "'badge' places foreground inside a tile, 'crop' masks a full-bleed image into a squircle, 'auto' picks based on transparency.";
+                      };
+                      scale = lib.mkOption {
+                        type = lib.types.number;
+                        default = 0.68;
+                        description = "Foreground size relative to the 824px squircle tile.";
+                      };
+                      offsetY = lib.mkOption {
+                        type = lib.types.number;
+                        default = 0.0;
+                        description = "Vertical offset of the foreground as a fraction of the tile height.";
+                      };
+                      background = lib.mkOption {
+                        type = lib.types.either lib.types.str (lib.types.listOf lib.types.str);
+                        default = "auto";
+                        description = "Tile background: 'auto', 'dark', 'light', '#RRGGBB', or [ '#TOP' '#BOTTOM' ].";
+                      };
+                      tint = lib.mkOption {
+                        type = lib.types.nullOr lib.types.str;
+                        default = null;
+                        description = "Optional #RRGGBB tint applied to monochrome glyphs.";
+                      };
+                      style = lib.mkOption {
+                        type = lib.types.nullOr (
+                          lib.types.enum [
+                            "sequoia"
+                            "tahoe"
+                          ]
+                        );
+                        default = null;
+                        description = "Optional per-icon design override ('sequoia' or 'tahoe'); defaults to sequoia.icons.style.";
+                      };
+                    };
+                  }
+                );
+                default = null;
+                description = "Procedurally generate a Sequoia or Tahoe squircle icon at Nix build time.";
+              };
+            };
+          }
+        );
+        default = { };
+        description = "Per-application icon overrides keyed by the Icon= name in the application's .desktop file.";
+      };
+    };
     apps = {
       firefox.enable = lib.mkOption {
         type = lib.types.bool;

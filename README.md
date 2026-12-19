@@ -38,6 +38,34 @@ modules = [
 | `sequoia.apps.firefox.enable` | `true` | Применять оформление Sequoia к Firefox (при включённом `programs.firefox.enable`). |
 | `sequoia.apps.dolphin.enable` | `true` | Устанавливать патченный Dolphin и оформление панели мест. |
 | `sequoia.apps.telegram.enable` | `false` | Устанавливать тему Sequoia для AyuGram Telegram. |
+| `sequoia.icons.style` | `"sequoia"` | База дизайна иконок: `"sequoia"` (`WhiteSur` + классический squircle) или `"tahoe"` (`MacTahoe` + Liquid Glass squircle с fallback на `WhiteSur`). |
+| `sequoia.icons.autoWrapMissing` | `false` | Автоматически оборачивать непокрытые базовой темой иконки приложений в squircle при сборке NixOS. |
+| `sequoia.icons.overrides` | `{}` | Переопределения иконок по имени `Icon=` из `.desktop`: `alias`, `source` (SVG/PNG/ICNS) или `generate` (процедурная сборка squircle). |
+
+#### Переопределение и генерация иконок (`sequoia.icons`)
+
+```nix
+sequoia.icons = {
+  style = "sequoia"; # или "tahoe"
+  autoWrapMissing = true;
+  overrides = {
+    "com.discord.libdiscord".alias = "discord";
+    "happ".source = ./icons/happ.icns;
+    "orca-ide".generate = {
+      foreground = "${agents.orca}/share/icons/hicolor/256x256/apps/orca-ide.png";
+      mode = "badge"; # "auto" | "badge" | "crop"
+      background = "dark"; # "auto" | "dark" | "light" | "#RRGGBB" | [ "#TOP" "#BOTTOM" ]
+      scale = 0.68;
+    };
+    "my-tool".generate = {
+      text = "MT";
+      background = [ "#6366F1" "#4338CA" ];
+    };
+  };
+};
+```
+
+Для локального превью генератора доступен CLI: `nix run .#make-icon -- --foreground logo.png --bg dark --style tahoe -o preview.png`.
 
 ### Возможности оболочки
 
@@ -53,7 +81,7 @@ modules = [
 - Общие элементы интерфейса экспортирует [qs.design](quickshell/design/qmldir). Панели и окна связывают их с действиями в [modules/](quickshell/modules/) (`bar` — окно панели и меню, `controlcenter` — пункт управления и его страницы, `statusitems` — трей, часы, захват, файловые операции, накопители, звук; `bar` использует остальные, `statusitems` — `controlcenter`, обратно не импортируют; `dock` — док и его попапы, `notifications` — баннеры и центр, `spotlight` — каталог и поиск, `desktop` — меню рабочего стола, которое загружает plasmashell без Quickshell), состоянием устройств и окон владеют [services/](quickshell/services/). Долгоживущая служба — `pragma Singleton` в `services/`, без копий на экран, и не знает про `I18n`: тексты формирует UI по кодам службы. Помощники D-Bus находятся в [helpers/](helpers/). Настройки оболочки пишет один синглтон [ShellPreferences](quickshell/settings/ShellPreferences.qml): `~/.config/sequoia-shell/config.json` (язык, размер значков, видимость, увеличение, вид стопки) и `~/.local/state/sequoia-shell/dock.json` (закрепления, порядок, история, папки).
 - Ядро UI kit — файлы из [core.list](quickshell/design/core.list): им нужны только QtQuick, QtQuick.Controls.Basic, QtQuick.Layouts и QtQuick.Shapes, без Quickshell, `qs.*` и `Sequoia.*` (проверка `kit core` ловит любой другой импорт). Экран блокировки, SDDM и заставка загружают ядро из каталога сеанса (`sessionArtwork` копирует его целиком), поэтому проверки `kit core`, `session-qml` и `qml-lint` в `nix flake check` падают, если ядро не загружается без Plasma-окружения; `session-qml` падает и на `TypeError`/`ReferenceError` в журнале загрузки, а `session-roots` загружает корни блокировки (`MainBlock`) и SDDM (`Main`) с настоящими модулями Plasma и падает на любой `TypeError`/`ReferenceError`, которого нет в `checks/fixtures/session-roots-context.txt` (там ошибки обращений к контексту greeter: `authenticator`, `sddm`, `userModel`). `LockScreenUi` не загружается вне `kscreenlocker_greet` (тип `ScreenLocker.ActiveScreenMonitor` регистрирует сама программа). Что нужно Quickshell или нативному плагину (`GlassSurface`, `ShellWindow`, `ShellMenu`, `PopupSurface`), остаётся слоем оболочки в `qs.design` и в ядро не входит.
 - Исходники тем, плагины и патчи KDE лежат в [packages/](packages/). Их устанавливают [модули NixOS](nixos/), пользовательское оформление применяют [модули Home Manager](home/).
-- GTK3 и GTK4 используют [CSS Sequoia](packages/sequoia-gtk/) поверх стандартных стилей GTK. Кнопки окон GTK, KWin и Firefox берут рисунки из [одного источника](packages/window-buttons/). Системный набор значков — WhiteSur-dark.
+- GTK3 и GTK4 используют [CSS Sequoia](packages/sequoia-gtk/) поверх стандартных стилей GTK. Кнопки окон GTK, KWin и Firefox берут рисунки из [одного источника](packages/window-buttons/). Системный набор значков — оверлей-тема `Sequoia-Icons` поверх `WhiteSur` (или `MacTahoe` при `sequoia.icons.style = "tahoe"`).
 - [Firefox](apps/firefox/) получает оформление для всех профилей при сборке. Оно действует в тёмном режиме системной темы и во встроенной тёмной теме. [AyuGram](apps/telegram/) использует ту же палитру; её тему ставит `sequoia.apps.telegram.enable = true` (по умолчанию выключено).
 
 ### Цветовые роли

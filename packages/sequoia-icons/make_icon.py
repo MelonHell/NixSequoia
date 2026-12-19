@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Procedural macOS Sequoia / Tahoe app icon generator (Apple HIG squircle)."""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Sequence
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+
+CANVAS = 1024
+TILE = 824
+TILE_OFFSET = (CANVAS - TILE) // 2  # 100px margin on each side (Apple HIG)
+CORNER_RADIUS = TILE * 0.225  # 185.4px on 824px tile
+CORNER_SMOOTHING = 0.6
+
+
+def squircle_path(x: float, y: float, w: float, h: float, r: float, s: float = CORNER_SMOOTHING) -> str:
+    """Exact Apple/Figma continuous-curvature squircle SVG path."""
+    max_r = min(w, h) / 2.0
+    r = min(r, max_r)
+    p = min(max_r, (1.0 + s) * r)
+    alpha = math.radians(45.0 * s)
+    beta = math.radians(90.0 * (1.0 - s))
+    tan_half = math.tan(alpha / 2.0)
+    c = r * tan_half * math.cos(alpha)
+    d = r * tan_half * math.sin(alpha)
+    arc = math.sin(beta / 2.0) * r * math.sqrt(2.0)
+    b = max(0.0, (p - arc - c - d) / 3.0)
+    a = 2.0 * b
+    k = p - a - b - c  # distance from corner along edge to arc endpoint
+
+    x0, y0, x1, y1 = x, y, x + w, y + h
+    return (
+        f"M {x0 + p:.3f},{y0:.3f} "
+        f"L {x1 - p:.3f},{y0:.3f} "
+        f"C {x1 - (p - a):.3f},{y0:.3f} {x1 - (p - a - b):.3f},{y0:.3f} {x1 - k:.3f},{y0 + d:.3f} "
+        f"A {r:.3f},{r:.3f} 0 0 1 {x1 - d:.3f},{y0 + k:.3f} "
+        f"C {x1:.3f},{y0 + (p - a - b):.3f} {x1:.3f},{y0 + (p - a):.3f} {x1:.3f},{y0 + p:.3f} "
+        f"L {x1:.3f},{y1 - p:.3f} "
+        f"C {x1:.3f},{y1 - (p - a):.3f} {x1:.3f},{y1 - (p - a - b):.3f} {x1 - d:.3f},{y1 - k:.3f} "
+        f"A {r:.3f},{r:.3f} 0 0 1 {x1 - k:.3f},{y1 - d:.3f} "
+        f"C {x1 - (p - a - b):.3f},{y1:.3f} {x1 - (p - a):.3f},{y1:.3f} {x1 - p:.3f},{y1:.3f} "
+        f"L {x0 + p:.3f},{y1:.3f} "
+        f"C {x0 + (p - a):.3f},{y1:.3f} {x0 + (p - a - b):.3f},{y1:.3f} {x0 + k:.3f},{y1 - d:.3f} "
+        f"A {r:.3f},{r:.3f} 0 0 1 {x0 + d:.3f},{y1 - k:.3f} "
+        f"C {x0:.3f},{y1 - (p - a - b):.3f} {x0:.3f},{y1 - (p - a):.3f} {x0:.3f},{y1 - p:.3f} "
+        f"L {x0:.3f},{y0 + p:.3f} "
+        f"C {x0:.3f},{y0 + (p - a):.3f} {x0:.3f},{y0 + (p - a - b):.3f} {x0 + d:.3f},{y0 + k:.3f} "
+        f"A {r:.3f},{r:.3f} 0 0 1 {x0 + k:.3f},{y0 + d:.3f} "
+        f"C {x0 + (p - a - b):.3f},{y0:.3f} {x0 + (p - a):.3f},{y0:.3f} {x0 + p:.3f},{y0:.3f} Z"
+    )
+
+
+def parse_hex(color: str) -> tuple[int, int, int]:
+    s = color.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(ch * 2 for ch in s)
+    if len(s) != 6:
+        raise ValueError(f"Expected #RRGGBB color, got {color!r}")
+    return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+
+
+def to_hex(rgb: tuple[int, int, int]) -> str:
+    r, g, b = (max(0, min(255, int(round(c)))) for c in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def adjust_lightness(rgb: tuple[int, int, int], delta_l: float, scale_s: float = 1.0) -> tuple[int, int, int]:
+    h, l, s = colorsys.rgb_to_hls(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
+    l = max(0.0, min(1.0, l + delta_l))
+    s = max(0.0, min(1.0, s * scale_s))
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return int(round(r * 255)), int(round(g * 255)), int(round(b * 255))
+
+
+def render_svg_to_image(svg_text: str, width: int = CANVAS, height: int = CANVAS) -> Image.Image:
+    resvg = shutil.which("resvg")
+    if not resvg:
+        raise RuntimeError("resvg binary not found in PATH")
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "in.svg"
+        dst = Path(td) / "out.png"
+        src.write_text(svg_text, encoding="utf-8")
+        subprocess.run(
+            [resvg, "--width", str(width), "--height", str(height), str(src), str(dst)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        with Image.open(dst) as im:
+            return im.convert("RGBA")
+
+
+def load_source_image(path: Path, target_size: int = CANVAS) -> Image.Image:
+    """Load SVG, ICNS, PNG, JPEG, or WebP as an RGBA PIL Image."""
+    suffix = path.suffix.lower()
+    if suffix in (".svg", ".svgz"):
+        resvg = shutil.which("resvg")
+        if not resvg:
+            raise RuntimeError("resvg binary not found in PATH")
+        with tempfile.TemporaryDirectory() as td:
+            dst = Path(td) / "rendered.png"
+            subprocess.run(
+                [resvg, "--width", str(target_size), "--height", str(target_size), str(path), str(dst)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            with Image.open(dst) as im:
+                return im.convert("RGBA")
+
+    if suffix == ".icns":
+        # Prefer icns2png when available (handles ic10/ic09/ic08 cleanly), fallback to Pillow.
+        icns2png = shutil.which("icns2png")
+        if icns2png:
+            with tempfile.TemporaryDirectory() as td:
+                res = subprocess.run(
+                    [icns2png, "-x", "-o", td, str(path)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                )
+                if res.returncode == 0:
+                    pngs = list(Path(td).glob("*.png"))
+                    if pngs:
+                        best = None
+                        best_area = -1
+                        for p in pngs:
+                            with Image.open(p) as im:
+                                area = im.width * im.height
+                                if area > best_area:
+                                    best_area = area
+                                    best = im.convert("RGBA")
+                        if best is not None:
+                            return best
+        with Image.open(path) as im:
+            sizes = im.info.get("sizes")
+            if sizes:
+                largest = max(sizes, key=lambda wh: wh[0] * wh[1])
+                im.size = largest
+            return im.convert("RGBA")
+
+    with Image.open(path) as im:
+        return im.convert("RGBA")
+
+
+def trim_transparent(im: Image.Image, alpha_threshold: int = 8) -> Image.Image:
+    alpha = im.getchannel("A")
+    mask = alpha.point(lambda a: 255 if a > alpha_threshold else 0)
+    bbox = mask.getbbox()
+    if not bbox:
+        return im
+    return im.crop(bbox)
+
+
+def is_full_bleed(im: Image.Image) -> bool:
+    """Detect whether an image is already a full-bleed square icon with its own background."""
+    w, h = im.size
+    if w < 16 or h < 16:
+        return False
+    ratio = min(w, h) / max(w, h)
+    if ratio < 0.85:
+        return False
+    probe = im.resize((64, 64), Image.Resampling.BILINEAR)
+    alpha = probe.getchannel("A")
+    px = alpha.load()
+    # Check outer ring (inset by 3px to tolerate small existing padding/rounded edges)
+    ring_total = 0
+    ring_opaque = 0
+    for i in range(6, 58):
+        for x, y in ((i, 6), (i, 57), (6, i), (57, i)):
+            ring_total += 1
+            if px[x, y] > 200:
+                ring_opaque += 1
+    # Also check corners (inset 10px)
+    corners_opaque = sum(1 for x, y in ((10, 10), (53, 10), (10, 53), (53, 53)) if px[x, y] > 200)
+    return (ring_opaque / max(1, ring_total)) >= 0.82 and corners_opaque >= 3
+
+
+def analyze_foreground_luminance(im: Image.Image) -> float:
+    """Return weighted average relative luminance (0..1) of visible pixels."""
+    probe = im.resize((48, 48), Image.Resampling.BILINEAR)
+    data = probe.getdata()
+    lum_sum = 0.0
+    weight_sum = 0.0
+    for r, g, b, a in data:
+        if a < 24:
+            continue
+        w = a / 255.0
+        lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+        lum_sum += lum * w
+        weight_sum += w
+    if weight_sum <= 0.0:
+        return 0.5
+    return lum_sum / weight_sum
+
+
+def resolve_background_gradient(
+    bg: str | Sequence[str],
+    style: str,
+    dark: bool,
+    fg_luminance: float | None = None,
+) -> tuple[str, str, bool]:
+    """Return (top_hex, bottom_hex, is_light_surface)."""
+    if isinstance(bg, (list, tuple)):
+        if len(bg) == 1:
+            bg = bg[0]
+        elif len(bg) >= 2:
+            c1 = parse_hex(bg[0])
+            c2 = parse_hex(bg[1])
+            avg_l = (
+                (0.2126 * (c1[0] + c2[0]) + 0.7152 * (c1[1] + c2[1]) + 0.0722 * (c1[2] + c2[2]))
+                / (2.0 * 255.0)
+            )
+            return to_hex(c1), to_hex(c2), avg_l > 0.62
+
+    key = str(bg).strip().lower()
+    if key == "auto":
+        if fg_luminance is not None:
+            if fg_luminance < 0.28:
+                key = "light"
+            elif fg_luminance > 0.68:
+                key = "dark"
+            else:
+                key = "dark" if dark else "light"
+        else:
+            key = "dark" if dark else "light"
+
+    if key == "dark":
+        if style == "tahoe":
+            return "#313238", "#17181c", False
+        return "#3a3a3d", "#1e1e21", False
+    if key == "light":
+        if style == "tahoe":
+            return "#f7f8fb", "#dfe3ec", True
+        return "#ffffff", "#e7e7ec", True
+
+    # Custom solid #RRGGBB -> derive tasteful subtle macOS vertical gradient.
+    base = parse_hex(key)
+    top = adjust_lightness(base, +0.07, 1.04)
+    bot = adjust_lightness(base, -0.09, 1.06)
+    lum = (0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2]) / 255.0
+    return to_hex(top), to_hex(bot), lum > 0.62
+
+
+def apply_tint(im: Image.Image, tint_hex: str) -> Image.Image:
+    r, g, b = parse_hex(tint_hex)
+    alpha = im.getchannel("A")
+    tinted = Image.new("RGBA", im.size, (r, g, b, 255))
+    tinted.putalpha(alpha)
+    return tinted
+
+
+def make_squircle_mask() -> Image.Image:
+    path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" '
+        f'viewBox="0 0 {CANVAS} {CANVAS}">'
+        f'<path d="{path}" fill="#ffffff"/>'
+        f"</svg>"
+    )
+    return render_svg_to_image(svg, CANVAS, CANVAS).getchannel("A")
+
+
+def render_tile_base(top_hex: str, bot_hex: str, style: str, is_light: bool) -> Image.Image:
+    path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
+    shadow_alpha = 0.28 if is_light else 0.34
+    if style == "tahoe":
+        shadow_alpha = 0.32 if is_light else 0.40
+        sheen_top = "0.26" if is_light else "0.14"
+        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{top_hex}"/>
+      <stop offset="100%" stop-color="{bot_hex}"/>
+    </linearGradient>
+    <radialGradient id="glassGlow" cx="28%" cy="14%" r="78%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="{sheen_top}"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.08"/>
+    </radialGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+    </filter>
+    <clipPath id="tileClip"><path d="{path}"/></clipPath>
+  </defs>
+  <path d="{path}" fill="url(#bg)" filter="url(#drop)"/>
+  <g clip-path="url(#tileClip)">
+    <rect x="{TILE_OFFSET}" y="{TILE_OFFSET}" width="{TILE}" height="{TILE}" fill="url(#glassGlow)"/>
+  </g>
+</svg>'''
+    else:
+        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{top_hex}"/>
+      <stop offset="100%" stop-color="{bot_hex}"/>
+    </linearGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+    </filter>
+  </defs>
+  <path d="{path}" fill="url(#bg)" filter="url(#drop)"/>
+</svg>'''
+    return render_svg_to_image(svg, CANVAS, CANVAS)
+
+
+def render_tile_shadow_only(style: str) -> Image.Image:
+    path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
+    shadow_alpha = 0.36 if style == "tahoe" else 0.32
+    blur = 18 if style == "tahoe" else 16
+    dy = 16 if style == "tahoe" else 14
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+  <defs>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="{dy}" stdDeviation="{blur}" flood-color="#000000" flood-opacity="{shadow_alpha:.2f}"/>
+    </filter>
+  </defs>
+  <path d="{path}" fill="#000000" filter="url(#drop)"/>
+</svg>'''
+    return render_svg_to_image(svg, CANVAS, CANVAS)
+
+
+def render_tile_rim_overlay(style: str, is_light: bool) -> Image.Image:
+    """Render top specular edge / Liquid Glass rim clipped inside the squircle."""
+    path = squircle_path(TILE_OFFSET, TILE_OFFSET, TILE, TILE, CORNER_RADIUS)
+    if style == "tahoe":
+        # macOS 26 Tahoe Liquid Glass diagonal specular rim + subtle top reflection
+        tl = "0.72" if is_light else "0.52"
+        mid = "0.14" if is_light else "0.10"
+        br = "0.46" if is_light else "0.34"
+        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+  <defs>
+    <clipPath id="tileClip"><path d="{path}"/></clipPath>
+    <linearGradient id="rimSpec" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="{tl}"/>
+      <stop offset="36%" stop-color="#ffffff" stop-opacity="{mid}"/>
+      <stop offset="68%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="{br}"/>
+    </linearGradient>
+    <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="38%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tileClip)">
+    <rect x="{TILE_OFFSET}" y="{TILE_OFFSET}" width="{TILE}" height="{TILE}" fill="url(#topSheen)"/>
+    <path d="{path}" fill="none" stroke="url(#rimSpec)" stroke-width="10"/>
+    <path d="{path}" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2.5"/>
+  </g>
+</svg>'''
+    else:
+        # macOS Sequoia crisp subtle bevel highlight
+        top_op = "0.32" if is_light else "0.22"
+        bot_op = "0.14" if is_light else "0.22"
+        svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+  <defs>
+    <clipPath id="tileClip"><path d="{path}"/></clipPath>
+    <linearGradient id="rimSeq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="{top_op}"/>
+      <stop offset="18%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="85%" stop-color="#000000" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="{bot_op}"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tileClip)">
+    <path d="{path}" fill="none" stroke="url(#rimSeq)" stroke-width="5"/>
+  </g>
+</svg>'''
+    return render_svg_to_image(svg, CANVAS, CANVAS)
+
+
+def find_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates: list[str] = []
+    search_roots: list[Path] = []
+    env_font = os.environ.get("SEQUOIA_ICON_FONT")
+    if env_font:
+        ep = Path(env_font)
+        if ep.is_file():
+            candidates.append(str(ep))
+        elif ep.is_dir():
+            search_roots.append(ep)
+    for root in (
+        "/run/current-system/sw/share/fonts",
+        "/usr/share/fonts",
+    ):
+        p = Path(root)
+        if p.exists():
+            search_roots.append(p)
+    for p in search_roots:
+        for pat in (
+            "**/SF-Pro-Rounded-Bold.otf",
+            "**/SF-Pro-Display-Bold.otf",
+            "**/SF-Pro-Text-Bold.otf",
+            "**/SFProRounded-Bold.otf",
+            "**/DejaVuSans-Bold.ttf",
+        ):
+            for match in p.glob(pat):
+                candidates.append(str(match))
+                break
+    for cand in candidates:
+        if Path(cand).is_file():
+            try:
+                return ImageFont.truetype(cand, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default(size=size)
+
+
+def render_text_glyph(text: str, is_light: bool, tint: str | None) -> Image.Image:
+    label = text.strip()[:4]
+    font_size = 420 if len(label) <= 1 else (340 if len(label) == 2 else 250)
+    font = find_font(font_size)
+    color = parse_hex(tint) if tint else ((28, 28, 30) if is_light else (255, 255, 255))
+    canvas = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    bbox = draw.textbbox((0, 0), label, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    tx = (TILE - tw) / 2.0 - bbox[0]
+    ty = (TILE - th) / 2.0 - bbox[1]
+    draw.text((tx, ty), label, font=font, fill=(*color, 255))
+    return trim_transparent(canvas)
+
+
+def generate_icon(
+    output: Path,
+    *,
+    foreground: Path | None = None,
+    text: str | None = None,
+    mode: str = "badge",
+    scale: float = 0.68,
+    offset_y: float = 0.0,
+    background: str | Sequence[str] = "auto",
+    tint: str | None = None,
+    style: str = "sequoia",
+    dark: bool = True,
+    size: int = 512,
+) -> None:
+    if foreground is None and not text:
+        raise ValueError("Either foreground or text must be provided")
+
+    fg_img: Image.Image | None = None
+    if foreground is not None:
+        fg_img = load_source_image(foreground, CANVAS)
+
+    resolved_mode = mode
+    if resolved_mode == "auto":
+        if fg_img is not None and is_full_bleed(fg_img):
+            resolved_mode = "crop"
+        else:
+            resolved_mode = "badge"
+
+    if resolved_mode == "crop":
+        if fg_img is None:
+            raise ValueError("mode='crop' requires a foreground image")
+        # Scale with cover fit to TILE x TILE and apply continuous squircle mask.
+        src = fg_img
+        if tint:
+            src = apply_tint(src, tint)
+        sw, sh = src.size
+        cover = max(TILE / sw, TILE / sh) * max(1.0, scale if scale > 1.0 else 1.0)
+        nw, nh = max(TILE, int(round(sw * cover))), max(TILE, int(round(sh * cover)))
+        resized = src.resize((nw, nh), Image.Resampling.LANCZOS)
+        left = (nw - TILE) // 2
+        top = (nh - TILE) // 2
+        cropped = resized.crop((left, top, left + TILE, top + TILE))
+
+        tile_layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+        tile_layer.paste(cropped, (TILE_OFFSET, TILE_OFFSET))
+        mask = make_squircle_mask()
+        tile_alpha = ImageChops.multiply(tile_layer.getchannel("A"), mask)
+        tile_layer.putalpha(tile_alpha)
+
+        lum = analyze_foreground_luminance(cropped)
+        is_light = lum > 0.62
+
+        canvas = render_tile_shadow_only(style)
+        canvas = Image.alpha_composite(canvas, tile_layer)
+        rim = render_tile_rim_overlay(style, is_light)
+        canvas = Image.alpha_composite(canvas, rim)
+    else:
+        if fg_img is not None:
+            glyph = trim_transparent(fg_img)
+            if tint:
+                glyph = apply_tint(glyph, tint)
+            lum = analyze_foreground_luminance(glyph)
+            top_hex, bot_hex, is_light = resolve_background_gradient(background, style, dark, lum)
+        else:
+            top_hex, bot_hex, is_light = resolve_background_gradient(background, style, dark, None)
+            glyph = render_text_glyph(text or "", is_light, tint)
+
+        canvas = render_tile_base(top_hex, bot_hex, style, is_light)
+
+        # Fit glyph inside TILE * scale box while preserving aspect ratio.
+        box = max(64, int(round(TILE * scale)))
+        gw, gh = glyph.size
+        fit = min(box / max(1, gw), box / max(1, gh))
+        nw, nh = max(1, int(round(gw * fit))), max(1, int(round(gh * fit)))
+        glyph_resized = glyph.resize((nw, nh), Image.Resampling.LANCZOS)
+
+        gx = (CANVAS - nw) // 2
+        gy = (CANVAS - nh) // 2 + int(round(offset_y * TILE))
+
+        # Soft drop shadow under glyph for macOS depth.
+        shadow_alpha = glyph_resized.getchannel("A").point(lambda a: int(a * (0.18 if is_light else 0.28)))
+        shadow_layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+        shadow_solid = Image.new("RGBA", (nw, nh), (0, 0, 0, 255))
+        shadow_solid.putalpha(shadow_alpha)
+        shadow_layer.paste(shadow_solid, (gx, gy + 10))
+        shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=14))
+
+        # Clip shadow + glyph inside squircle in case scale > 1.0.
+        mask = make_squircle_mask()
+        shadow_layer.putalpha(ImageChops.multiply(shadow_layer.getchannel("A"), mask))
+        canvas = Image.alpha_composite(canvas, shadow_layer)
+
+        fg_layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+        fg_layer.paste(glyph_resized, (gx, gy))
+        fg_layer.putalpha(ImageChops.multiply(fg_layer.getchannel("A"), mask))
+        canvas = Image.alpha_composite(canvas, fg_layer)
+
+        rim = render_tile_rim_overlay(style, is_light)
+        canvas = Image.alpha_composite(canvas, rim)
+
+    if size != CANVAS:
+        canvas = canvas.resize((size, size), Image.Resampling.LANCZOS)
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(output, format="PNG", optimize=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="sequoia-make-icon",
+        description="Generate a macOS Sequoia or Tahoe squircle app icon.",
+    )
+    parser.add_argument("--foreground", "-f", type=Path, help="Input logo/image (SVG, PNG, JPEG, WebP, ICNS)")
+    parser.add_argument("--text", "-t", type=str, help="Monogram/text glyph when no foreground image is given")
+    parser.add_argument("--mode", choices=["auto", "badge", "crop"], default="badge", help="Layout mode")
+    parser.add_argument("--scale", type=float, default=0.68, help="Foreground scale relative to tile (default: 0.68)")
+    parser.add_argument("--offset-y", type=float, default=0.0, help="Vertical offset fraction of tile")
+    parser.add_argument(
+        "--bg",
+        "--background",
+        dest="background",
+        default="auto",
+        help="Tile background: auto, dark, light, #RRGGBB, or #TOP,#BOTTOM",
+    )
+    parser.add_argument("--tint", type=str, default=None, help="Optional #RRGGBB tint for monochrome glyphs")
+    parser.add_argument("--style", choices=["sequoia", "tahoe"], default="sequoia", help="Icon design base")
+    parser.add_argument("--light", action="store_true", help="Prefer light auto background")
+    parser.add_argument("--size", type=int, default=512, help="Output PNG size in pixels (default: 512)")
+    parser.add_argument("--output", "-o", type=Path, required=True, help="Output PNG path")
+
+    args = parser.parse_args(argv)
+    bg: str | list[str] = args.background
+    if "," in args.background:
+        bg = [part.strip() for part in args.background.split(",") if part.strip()]
+
+    generate_icon(
+        args.output,
+        foreground=args.foreground,
+        text=args.text,
+        mode=args.mode,
+        scale=args.scale,
+        offset_y=args.offset_y,
+        background=bg,
+        tint=args.tint,
+        style=args.style,
+        dark=not args.light,
+        size=args.size,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

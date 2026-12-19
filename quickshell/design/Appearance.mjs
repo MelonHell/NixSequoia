@@ -133,7 +133,7 @@ export default {
     "dark": {
       "dark": true,
       "assets": {
-        "iconTheme": "WhiteSur-dark",
+        "iconTheme": "Sequoia-Icons-Dark",
         "cursorTheme": "macOS",
         "colorScheme": "MacSequoiaDark",
         "gtkTheme": "Sequoia-Dark",
@@ -250,7 +250,7 @@ export default {
     "light": {
       "dark": false,
       "assets": {
-        "iconTheme": "WhiteSur",
+        "iconTheme": "Sequoia-Icons-Light",
         "cursorTheme": "macOS",
         "colorScheme": "MacSequoiaLight",
         "gtkTheme": "Sequoia-Light",

@@ -60,6 +60,10 @@
           plasma-preview-shot = pkgs.callPackage ./preview/shot.nix {
             vm = plasmaPreviewHeadless.config.system.build.vm;
           };
+          make-icon = pkgs.callPackage ./packages/sequoia-icons/make-icon.nix {
+            fontPath = "${inputs.apple-fonts.packages.${system}.sf-pro}/share/fonts";
+          };
+          mactahoe-icon-theme = pkgs.callPackage ./packages/mactahoe-icon-theme { };
         }
       );
 
@@ -86,6 +90,7 @@
             inherit inputs pkgs shellConfig;
           };
           telegram-theme = pkgs.callPackage ./apps/telegram/check.nix { };
+          sequoia-icons = pkgs.callPackage ./packages/sequoia-icons/check.nix { };
         }
       );
 
