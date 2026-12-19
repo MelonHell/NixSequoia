@@ -10,7 +10,7 @@ Item {
     property bool emblem: false
     property bool capture: false
     readonly property string captureId: capture ? uuid.replace(/[{}]/g, "") : ""
-    readonly property int activeSerial: stream.item?.request?.objectSerial ?? 0
+    readonly property real activeSerial: stream.item?.request?.objectSerial ?? 0
     readonly property bool pictureReady: !!(pictureLoader.item?.ready)
 
     Loader {
@@ -44,7 +44,18 @@ Item {
         active: thumbnail.capture && thumbnail.activeSerial > 0
         sourceComponent: Component {
             PipeWire.PipeWireSourceItem {
-                objectSerial: thumbnail.activeSerial
+                id: sourceItem
+                // Work around a KPipeWire quirk where componentComplete() only connects if nodeId
+                // was set, ignoring objectSerial assigned during creation before componentComplete().
+                function bindSerial(): void {
+                    if (thumbnail.activeSerial > 0)
+                        sourceItem.objectSerial = thumbnail.activeSerial
+                }
+                Component.onCompleted: bindSerial()
+                Connections {
+                    target: thumbnail
+                    function onActiveSerialChanged() { sourceItem.bindSerial() }
+                }
             }
         }
     }
