@@ -34,7 +34,53 @@ let
   sfProFonts = apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-pro;
   whitesurIcons = pkgs.whitesur-icon-theme.override { themeVariants = [ "default" ]; };
   mactahoeIcons = pkgs.callPackage ../packages/mactahoe-icon-theme { };
+  fetchMacosIcon = pkgs.callPackage ../packages/sequoia-icons/fetch-macosicon.nix { };
   iconsCfg = config.sequoia.icons;
+  resolvedOverrides = lib.mapAttrs (
+    name: spec:
+    let
+      chosen = lib.length (
+        lib.filter (x: x != null) [
+          spec.alias
+          spec.source
+          spec.generate
+          spec.macosIcons
+        ]
+      );
+    in
+    if chosen != 1 then
+      throw "sequoia.icons.overrides.${name} must set exactly one of alias, source, generate, or macosIcons"
+    else if spec.macosIcons != null then
+      let
+        mi = spec.macosIcons;
+        fetched = fetchMacosIcon {
+          inherit (mi) id url hash;
+        };
+      in
+      if mi.normalize then
+        {
+          alias = null;
+          source = null;
+          generate = {
+            foreground = fetched;
+            text = null;
+            mode = "auto";
+            scale = 0.72;
+            offsetY = 0.0;
+            background = "auto";
+            tint = null;
+            style = mi.style;
+          };
+        }
+      else
+        {
+          alias = null;
+          source = fetched;
+          generate = null;
+        }
+    else
+      builtins.removeAttrs spec [ "macosIcons" ]
+  ) iconsCfg.overrides;
   isDark = sequoiaAppearance.scheme.dark;
   useTahoe = iconsCfg.style == "tahoe";
   whitesurVariant = if isDark then "WhiteSur-dark" else "WhiteSur";
@@ -52,10 +98,10 @@ let
     themeName = sequoiaTheme.iconTheme;
     inherit (iconsCfg)
       style
-      overrides
       autoWrapMissing
       autoWrapExclude
       ;
+    overrides = resolvedOverrides;
     dark = isDark;
     inherits = iconInherits;
     inherit baseThemeDirs;

@@ -12,7 +12,7 @@ from typing import Iterable
 
 from PIL import Image
 
-from make_icon import generate_icon, load_source_image
+from make_icon import detect_image_kind, generate_icon, load_source_image
 
 
 BASE_ICON_SUBDIRS = (
@@ -132,8 +132,7 @@ def find_hicolor_source(icon_name: str, scan_dirs: Iterable[Path]) -> Path | Non
 def install_source_icon(icon_name: str, src_path: Path, scalable_dir: Path, png_dir: Path) -> None:
     if not src_path.exists():
         raise FileNotFoundError(f"Icon override source for {icon_name!r} does not exist: {src_path}")
-    suffix = src_path.suffix.lower()
-    if suffix == ".svg":
+    if detect_image_kind(src_path) == "svg":
         dst = scalable_dir / f"{icon_name}.svg"
         shutil.copyfile(src_path, dst)
         return

@@ -40,7 +40,7 @@ modules = [
 | `sequoia.apps.telegram.enable` | `false` | Устанавливать тему Sequoia для AyuGram Telegram. |
 | `sequoia.icons.style` | `"sequoia"` | База дизайна иконок: `"sequoia"` (`WhiteSur` + классический squircle) или `"tahoe"` (`MacTahoe` + унифицированные плитки `MacOS-Like` + Tahoe corner-glass squircle). |
 | `sequoia.icons.autoWrapMissing` | `false` | Автоматически оборачивать непокрытые базовой темой иконки приложений в squircle при сборке NixOS. |
-| `sequoia.icons.overrides` | `{}` | Переопределения иконок по имени `Icon=` из `.desktop`: `alias`, `source` (SVG/PNG/ICNS) или `generate` (процедурная сборка squircle). |
+| `sequoia.icons.overrides` | `{}` | Переопределения иконок по имени `Icon=` из `.desktop`: `alias`, `source` (SVG/PNG/ICNS), `macosIcons` (загрузка с macosicons.com по ID/URL) или `generate` (процедурная сборка squircle). |
 
 #### Переопределение и генерация иконок (`sequoia.icons`)
 
@@ -51,11 +51,16 @@ sequoia.icons = {
   overrides = {
     "com.discord.libdiscord".alias = "discord";
     "happ".source = ./icons/happ.icns;
+    "modrinth".macosIcons = {
+      id = "H1OizYjA9A"; # или url = "https://macosicons.com/icon/modrinth-H1OizYjA9A"
+      hash = "sha256-...";
+      # normalize = true; # по умолчанию подгоняет 824/1024 под сетку 56/64 (false — оставить как есть)
+    };
     "orca-ide".generate = {
       foreground = "${agents.orca}/share/icons/hicolor/256x256/apps/orca-ide.png";
       mode = "badge"; # "auto" | "badge" | "crop"
       background = "dark"; # "auto" | "dark" | "light" | "#RRGGBB" | [ "#TOP" "#BOTTOM" ]
-      scale = 0.68;
+      scale = 0.72;
     };
     "my-tool".generate = {
       text = "MT";
@@ -65,7 +70,9 @@ sequoia.icons = {
 };
 ```
 
-Для локального превью генератора доступен CLI: `nix run .#make-icon -- --foreground logo.png --bg dark --style tahoe -o preview.png`.
+Утилиты CLI:
+- Получить готовый Nix-сниппет с `hash` для любой ссылки или ID с `macosicons.com`: `nix run github:MelonHell/NixSequoia#fetch-macosicon -- https://macosicons.com/icon/modrinth-H1OizYjA9A`
+- Локально потестировать генератор: `nix run github:MelonHell/NixSequoia#make-icon -- --foreground logo.png --bg dark --style tahoe -o preview.png`
 
 ### Возможности оболочки
 

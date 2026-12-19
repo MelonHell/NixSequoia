@@ -63,6 +63,7 @@
           make-icon = pkgs.callPackage ./packages/sequoia-icons/make-icon.nix {
             fontPath = "${inputs.apple-fonts.packages.${system}.sf-pro}/share/fonts";
           };
+          fetch-macosicon = pkgs.callPackage ./packages/sequoia-icons/fetch-macosicon-cli.nix { };
           mactahoe-icon-theme = pkgs.callPackage ./packages/mactahoe-icon-theme { };
         }
       );

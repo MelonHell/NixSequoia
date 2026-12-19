@@ -102,10 +102,29 @@ def render_svg_to_image(svg_text: str, width: int = CANVAS, height: int = CANVAS
             return im.convert("RGBA")
 
 
-def load_source_image(path: Path, target_size: int = CANVAS) -> Image.Image:
-    """Load SVG, ICNS, PNG, JPEG, or WebP as an RGBA PIL Image."""
+def detect_image_kind(path: Path) -> str:
+    """Detect 'svg', 'icns', or 'raster' using magic bytes first, then file extension."""
+    try:
+        head = path.read_bytes()[:256]
+    except OSError:
+        head = b""
+    if head.startswith(b"icns"):
+        return "icns"
+    stripped = head.lstrip()
+    if stripped.startswith(b"<svg") or (stripped.startswith(b"<?xml") and b"<svg" in head.lower()):
+        return "svg"
     suffix = path.suffix.lower()
     if suffix in (".svg", ".svgz"):
+        return "svg"
+    if suffix == ".icns":
+        return "icns"
+    return "raster"
+
+
+def load_source_image(path: Path, target_size: int = CANVAS) -> Image.Image:
+    """Load SVG, ICNS, PNG, JPEG, or WebP as an RGBA PIL Image."""
+    kind = detect_image_kind(path)
+    if kind == "svg":
         resvg = shutil.which("resvg")
         if not resvg:
             raise RuntimeError("resvg binary not found in PATH")
@@ -120,7 +139,7 @@ def load_source_image(path: Path, target_size: int = CANVAS) -> Image.Image:
             with Image.open(dst) as im:
                 return im.convert("RGBA")
 
-    if suffix == ".icns":
+    if kind == "icns":
         # Prefer icns2png when available (handles ic10/ic09/ic08 cleanly), fallback to Pillow.
         icns2png = shutil.which("icns2png")
         if icns2png:

@@ -111,8 +111,8 @@ in
                       };
                       scale = lib.mkOption {
                         type = lib.types.number;
-                        default = 0.68;
-                        description = "Foreground size relative to the 824px squircle tile.";
+                        default = 0.72;
+                        description = "Foreground size relative to the 896px squircle tile.";
                       };
                       offsetY = lib.mkOption {
                         type = lib.types.number;
@@ -144,6 +144,45 @@ in
                 );
                 default = null;
                 description = "Procedurally generate a Sequoia or Tahoe squircle icon at Nix build time.";
+              };
+              macosIcons = lib.mkOption {
+                type = lib.types.nullOr (
+                  lib.types.submodule {
+                    options = {
+                      id = lib.mkOption {
+                        type = lib.types.nullOr lib.types.str;
+                        default = null;
+                        description = "macosicons.com icon ID (e.g. 'H1OizYjA9A' or 'modrinth-H1OizYjA9A').";
+                      };
+                      url = lib.mkOption {
+                        type = lib.types.nullOr lib.types.str;
+                        default = null;
+                        description = "macosicons.com icon page URL or direct .icns/.png asset URL.";
+                      };
+                      hash = lib.mkOption {
+                        type = lib.types.str;
+                        description = "SRI sha256 hash of the downloaded icon (get it via `nix run github:MelonHell/NixSequoia#fetch-macosicon -- <id-or-url>`).";
+                      };
+                      normalize = lib.mkOption {
+                        type = lib.types.bool;
+                        default = true;
+                        description = "Fit the fetched macOS icon to the 56/64 WhiteSur/MacTahoe grid with unified shadow and rim; set false to keep the raw .icns/.png untouched.";
+                      };
+                      style = lib.mkOption {
+                        type = lib.types.nullOr (
+                          lib.types.enum [
+                            "sequoia"
+                            "tahoe"
+                          ]
+                        );
+                        default = null;
+                        description = "Optional per-icon design override when normalize is true; defaults to sequoia.icons.style.";
+                      };
+                    };
+                  }
+                );
+                default = null;
+                description = "Fetch an icon directly from macosicons.com by ID or URL (fixed-output Nix derivation).";
               };
             };
           }
