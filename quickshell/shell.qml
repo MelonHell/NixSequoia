@@ -20,7 +20,7 @@ ShellRoot {
     property string lastSpotlightOutput: ""
     readonly property bool nativeDesktop: Quickshell.env("SEQUOIA_DESKTOP") !== "0"
     // Listening services start with the shell, not with the first tile or setting that reads them.
-    readonly property var alwaysOn: [RecentApps, DockIndicators, PolkitService, ClipboardService]
+    readonly property var alwaysOn: [RecentApps, DockIndicators, PolkitService, ClipboardService, HardwareControls]
     Binding { target: Theme; property: "highContrast"; value: ShellPreferences.highContrast }
     Binding {
         target: Theme

@@ -21,6 +21,8 @@ Singleton {
     property int kbdBacklightBrightness: 0
     property int kbdBacklightMax: 0
 
+    signal osdRequested(string kind, int percent)
+
     ServiceProcess {
         id: helper
         command: ["shell-system-controls"]
@@ -35,6 +37,10 @@ Singleton {
                     return
                 }
                 helper.markHealthy()
+                if (data.osd) {
+                    service.osdRequested(String(data.osd.kind || ""), Number(data.osd.percent || 0))
+                    return
+                }
                 if (data.nightLight) {
                     service.nightLightAvailable = !!data.nightLight.available
                     service.nightLightEnabled = !!data.nightLight.enabled

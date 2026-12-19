@@ -1,12 +1,30 @@
 pragma Singleton
 import QtQml
+import Quickshell
 import qs.i18n.catalogs
-import qs.settings
 
 QtObject {
     readonly property var catalogs: ({ ru: Russian, en: English })
     readonly property list<string> languages: Object.keys(catalogs)
-    readonly property string language: languages.includes(ShellPreferences.language) ? ShellPreferences.language : "ru"
+    // Follow the system/KDE session locale (LANGUAGE from plasma-localerc, then POSIX LC_*/LANG, then Qt.locale).
+    readonly property string language: {
+        const posixLocale = Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || ""
+        const candidates = []
+        const isPosixC = posixLocale === "C" || posixLocale === "POSIX" || posixLocale.startsWith("C.")
+        const languageList = Quickshell.env("LANGUAGE") || ""
+        if (!isPosixC && languageList) {
+            for (const entry of languageList.split(":"))
+                if (entry) candidates.push(entry)
+        }
+        if (posixLocale) candidates.push(posixLocale)
+        const qtLocale = Qt.locale().name || ""
+        if (qtLocale) candidates.push(qtLocale)
+        for (const candidate of candidates) {
+            const code = candidate.toLowerCase().split(/[_.\-@]/)[0]
+            if (languages.includes(code)) return code
+        }
+        return "en"
+    }
     readonly property QtObject strings: catalogs[language]
 
     // Text of an operation error code from a service, with the name it concerns.
@@ -22,12 +40,6 @@ QtObject {
 
     function networkName(name: string, icon: string): string {
         return name || (icon === "wifi" ? strings.wifi : icon === "wired" ? strings.wiredNetwork : strings.disconnected)
-    }
-
-    function selectLanguage(code: string) {
-        if (languages.includes(code)) {
-            ShellPreferences.setLanguage(code)
-        }
     }
 
     onLanguageChanged: Qt.uiLanguage = language

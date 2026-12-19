@@ -25,8 +25,6 @@ ShellWindow {
     property bool lastMuted: false
     property bool lastInputMuted: false
     property int lastLayout: -1
-    property int lastKbdBrightness: -1
-    property var lastDisplayBrightness: ({})
 
     readonly property ShellScreen targetScreen: ScreenService.activeScreen ?? ScreenService.connectedScreens[0] ?? null
     readonly property int filledSegments: muted ? 0 : Math.max(0, Math.min(16, Math.round(level * 16)))
@@ -75,7 +73,6 @@ ShellWindow {
         lastMuted = !!AudioService.audio?.muted
         lastInputMuted = !!AudioService.inputAudio?.muted
         lastLayout = SystemStatus.keyboard.layout
-        lastKbdBrightness = HardwareControls.kbdBacklightAvailable ? HardwareControls.kbdBacklightBrightness : -1
     }
 
     Timer {
@@ -165,33 +162,19 @@ ShellWindow {
         }
     }
 
+    // Brightness and keyboard backlight OSD only fire on explicit org.kde.osdService calls from
+    // PowerDevil (hardware keys), never on idle screen dimming or keyboard backlight timeout.
     Connections {
         target: HardwareControls
-        function onKbdBacklightBrightnessChanged() {
-            if (!osd.armed || !HardwareControls.kbdBacklightAvailable || HardwareControls.kbdBacklightMax <= 0) return
-            const val = HardwareControls.kbdBacklightBrightness
-            if (val === osd.lastKbdBrightness) return
-            osd.lastKbdBrightness = val
-            const pct = Math.round(val * 100 / HardwareControls.kbdBacklightMax)
-            osd.showMeter("brightness", I18n.strings.keyboardBacklight, pct + "%", val / HardwareControls.kbdBacklightMax, false)
-        }
-    }
-
-    Instantiator {
-        model: SystemStatus.brightness.displays
-        delegate: QtObject {
-            required property string displayName
-            required property string label
-            required property int brightness
-            required property int maxBrightness
-            onBrightnessChanged: {
-                const prev = osd.lastDisplayBrightness[displayName]
-                osd.lastDisplayBrightness[displayName] = brightness
-                if (!osd.armed || prev === undefined || prev === brightness || maxBrightness <= 0) return
-                const ratio = Math.max(0, Math.min(1, brightness / maxBrightness))
-                osd.showMeter("brightness", I18n.strings.brightness, Math.round(ratio * 100) + "%", ratio, false)
+        function onOsdRequested(kind, percent) {
+            if (!osd.armed) return
+            const clamped = Math.max(0, Math.min(100, Math.round(percent)))
+            const ratio = clamped / 100
+            if (kind === "brightness") {
+                osd.showMeter("brightness", I18n.strings.brightness, clamped + "%", ratio, false)
+            } else if (kind === "kbdBrightness") {
+                osd.showMeter("keyboard", I18n.strings.keyboardBacklight, clamped + "%", ratio, false)
             }
-            Component.onCompleted: osd.lastDisplayBrightness[displayName] = brightness
         }
     }
 

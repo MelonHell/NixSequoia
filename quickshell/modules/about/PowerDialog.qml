@@ -39,11 +39,11 @@ Scope {
         const chosen = action
         close()
         if (chosen === "restart") {
-            session.requestReboot(SessionManagement.NoConfirmation)
+            session.requestReboot(SessionManagement.Skip)
         } else if (chosen === "shutdown") {
-            session.requestShutdown(SessionManagement.NoConfirmation)
+            session.requestShutdown(SessionManagement.Skip)
         } else if (chosen === "logout") {
-            session.requestLogout(SessionManagement.NoConfirmation)
+            session.requestLogout(SessionManagement.Skip)
         }
     }
 

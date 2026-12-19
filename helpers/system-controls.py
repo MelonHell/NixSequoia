@@ -7,13 +7,16 @@ from pathlib import Path
 import sys
 import tempfile
 
-from dbus_next import BusType, DBusError, Message, MessageType, Variant
+from dbus_next import BusType, DBusError, Message, MessageType, NameFlag, Variant
 from dbus_next.aio import MessageBus
 
 from bus_commands import run_commands
 
 DBUS = "org.freedesktop.DBus"
 PROPS = DBUS + ".Properties"
+PLASMASHELL = "org.kde.plasmashell"
+OSD_PATH = "/org/kde/osdService"
+OSD_IFACE = "org.kde.osdService"
 
 KWIN = "org.kde.KWin"
 NIGHT_LIGHT_PATH = "/org/kde/KWin/NightLight"
@@ -241,7 +244,21 @@ async def main():
         except BrokenPipeError:
             pass
 
+    def emit_osd(kind, percent):
+        try:
+            clamped = max(0, min(100, int(percent)))
+            print(json.dumps({"osd": {"kind": kind, "percent": clamped}}), flush=True)
+        except (BrokenPipeError, ValueError, TypeError):
+            pass
+
     def on_session_signal(message):
+        if message.message_type == MessageType.METHOD_CALL and message.path == OSD_PATH and message.interface == OSD_IFACE:
+            member = message.member
+            if member in ("brightnessChanged", "screenBrightnessChanged") and message.body:
+                emit_osd("brightness", message.body[0])
+            elif member == "keyboardBrightnessChanged" and message.body:
+                emit_osd("kbdBrightness", message.body[0])
+            return Message.new_method_return(message)
         if message.message_type != MessageType.SIGNAL:
             return
         if message.path == NIGHT_LIGHT_PATH and message.interface == PROPS:
@@ -269,6 +286,12 @@ async def main():
                 refresh.set()
 
     session_bus.add_message_handler(on_session_signal)
+    # Claim org.kde.plasmashell only when plasmashell is not running so PowerDevil routes
+    # user-triggered brightness/kbd-backlight OSD calls to Quickshell (and never on idle dim).
+    try:
+        await session_bus.request_name(PLASMASHELL, NameFlag.DO_NOT_QUEUE)
+    except Exception:
+        pass
     await add_match(session_bus, f"type='signal',path='{NIGHT_LIGHT_PATH}',interface='{PROPS}',member='PropertiesChanged'")
     await add_match(session_bus, f"type='signal',sender='{DBUS}',interface='{DBUS}',member='NameOwnerChanged',arg0='{KWIN}'")
 

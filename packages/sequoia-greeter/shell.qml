@@ -3,7 +3,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -332,14 +331,35 @@ ShellRoot {
                 }
 
                 Sequoia.SessionStatus {
+                    id: statusCluster
                     layoutLabel: root.layoutShortName
                     layoutDescription: root.layoutLongName
                     layoutInteractive: keyboardLayout.layoutsList && keyboardLayout.layoutsList.length > 1
-                    powerVisible: false
+                    powerVisible: !root.busy
                     onLayoutRequested: {
                         keyboardLayout.switchToNextLayout()
                         authField.focusInput()
                     }
+                    onPowerRequested: {
+                        if (powerMenu.opened) powerMenu.close()
+                        else powerMenu.popup(statusCluster, statusCluster.width - powerMenu.implicitWidth, statusCluster.height + 6)
+                    }
+                }
+            }
+
+            Sequoia.SessionMenu {
+                id: powerMenu
+                MenuItem {
+                    text: root.ru ? "Режим сна" : "Sleep"
+                    onTriggered: root.runPower("suspend")
+                }
+                MenuItem {
+                    text: root.ru ? "Перезагрузить" : "Restart"
+                    onTriggered: root.runPower("reboot")
+                }
+                MenuItem {
+                    text: root.ru ? "Выключить" : "Shut Down"
+                    onTriggered: root.runPower("poweroff")
                 }
             }
 
@@ -348,7 +368,7 @@ ShellRoot {
                 backdrop: backdrop
             }
 
-            // Auth block (avatar + frosted password pill) on active monitor
+            // Auth block (avatar + frosted password pill) on active monitor — matches LockScreenUi geometry
             Sequoia.SessionPasswordField {
                 id: authField
                 visible: win.isActiveScreen
@@ -362,7 +382,7 @@ ShellRoot {
                 busy: root.busy
                 capsLockOn: capsLockState.locked
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.round(parent.height * 0.76)
+                y: Math.round(parent.height * Sequoia.SessionStyle.layout.avatarCenter - Sequoia.SessionStyle.layout.avatarSize / 2)
 
                 onSubmitted: password => root.beginLogin(password)
             }
@@ -372,8 +392,8 @@ ShellRoot {
                 visible: win.isActiveScreen && root.users.length > 1 && !root.busy
                 anchors {
                     horizontalCenter: parent.horizontalCenter
-                    bottom: powerBar.top
-                    bottomMargin: 16
+                    bottom: parent.bottom
+                    bottomMargin: 20
                 }
                 spacing: 8
 
@@ -413,131 +433,6 @@ ShellRoot {
                             }
                         }
                     }
-                }
-            }
-
-            // Bottom macOS Login Window power buttons (Sleep, Restart, Shut Down)
-            component LoginPowerButton: Item {
-                id: pbtn
-                required property string label
-                required property string iconKind
-                signal triggered()
-
-                width: 78
-                height: 54
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 32
-                        height: 32
-                        radius: height / 2
-                        color: pArea.pressed ? "#4dffffff" : pArea.containsMouse ? "#38ffffff" : "#22ffffff"
-                        border.width: 1
-                        border.color: "#2bffffff"
-
-                        // Sleep crescent
-                        Shape {
-                            visible: pbtn.iconKind === "sleep"
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeColor: "transparent"
-                                strokeWidth: 0
-                                fillColor: Sequoia.SessionStyle.colors.foreground
-                                fillRule: ShapePath.WindingFill
-                                PathSvg {
-                                    path: "M 11.4,10.2 C 8.3,10.2 6.3,8.2 6.3,5.0 C 6.3,4.2 6.5,3.3 6.7,2.8 C 6.8,2.5 6.6,2.1 6.2,2.1 C 3.8,3.1 2.2,5.4 2.2,7.9 C 2.2,11.3 5.0,14.0 8.4,14.0 C 11.0,14.0 13.1,12.5 13.9,10.5 C 14.0,10.2 13.8,9.8 13.4,9.8 C 12.8,10.0 12.2,10.2 11.4,10.2 Z"
-                                }
-                            }
-                        }
-
-                        // Restart open circle arrow
-                        Shape {
-                            visible: pbtn.iconKind === "restart"
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeColor: Sequoia.SessionStyle.colors.foreground
-                                strokeWidth: 1.5
-                                fillColor: "transparent"
-                                capStyle: ShapePath.RoundCap
-                                joinStyle: ShapePath.RoundJoin
-                                PathSvg {
-                                    path: "M 12.5,8.6 A 4.6,4.6 0 1,1 8.0,4.0 L 9.8,4.0 M 8.2,2.2 L 10.1,4.0 L 8.2,5.8"
-                                }
-                            }
-                        }
-
-                        // Shut Down power symbol
-                        Shape {
-                            visible: pbtn.iconKind === "poweroff"
-                            anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeColor: Sequoia.SessionStyle.colors.foreground
-                                strokeWidth: 1.5
-                                fillColor: "transparent"
-                                capStyle: ShapePath.RoundCap
-                                PathSvg {
-                                    path: "M 8,2.4 L 8,7.8 M 5.1,4.2 A 4.8,4.8 0 1,0 10.9,4.2"
-                                }
-                            }
-                        }
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: pbtn.label
-                        color: Sequoia.SessionStyle.colors.loginHint
-                        font.family: Sequoia.SessionStyle.fonts.text
-                        font.pixelSize: Sequoia.SessionStyle.metrics.type.caption
-                        font.weight: Font.Medium
-                    }
-                }
-
-                MouseArea {
-                    id: pArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: pbtn.triggered()
-                }
-            }
-
-            Row {
-                id: powerBar
-                visible: win.isActiveScreen && !root.busy
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
-                    bottom: parent.bottom
-                    bottomMargin: 22
-                }
-                spacing: 24
-
-                LoginPowerButton {
-                    label: root.ru ? "Режим сна" : "Sleep"
-                    iconKind: "sleep"
-                    onTriggered: root.runPower("suspend")
-                }
-                LoginPowerButton {
-                    label: root.ru ? "Перезагрузить" : "Restart"
-                    iconKind: "restart"
-                    onTriggered: root.runPower("reboot")
-                }
-                LoginPowerButton {
-                    label: root.ru ? "Выключить" : "Shut Down"
-                    iconKind: "poweroff"
-                    onTriggered: root.runPower("poweroff")
                 }
             }
         }

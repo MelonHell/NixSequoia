@@ -147,7 +147,7 @@ try:
         check_shell(defaults)
         machine.succeed(
             f"jq -e --argjson order {shlex.quote(json.dumps(defaults))} '.launchers == $order' {dock_json}",
-            f"jq -e '.iconSize == 48 and .language == \"ru\"' {config_json}",
+            f"jq -e '.iconSize == 48 and .language == \"\"' {config_json}",
         )
         machine.succeed(
             f"{user} systemctl --user stop sequoia-shell",

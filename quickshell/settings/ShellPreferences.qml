@@ -126,7 +126,7 @@ Singleton {
         delay: 200
         JsonAdapter {
             id: config
-            property string language: "ru"
+            property string language: ""
             property string theme: ""
             property string wallpaper: ""
             property bool highContrast: false
