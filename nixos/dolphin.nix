@@ -9,10 +9,10 @@
 let
   inherit (sequoiaAppearance.metrics) dolphinPlaces type;
   inherit (sequoiaAppearance.scheme.palette)
-    control
     selection
     state
     surface
+    text
     ;
 in
 lib.mkIf config.sequoia.apps.dolphin.enable {
@@ -53,7 +53,7 @@ lib.mkIf config.sequoia.apps.dolphin.enable {
         RowGap = dolphinPlaces.rowGap;
         BodyPixelSize = type.body;
         SectionPixelSize = type.caption;
-        AccentColor = control.accent;
+        AccentColor = text.label;
         ContentShadow = state.dolphinPlacesContentShadow;
         ContentShadowRadius = dolphinPlaces.contentShadowRadius;
         SidebarTint = surface.dolphinPlacesTint;
