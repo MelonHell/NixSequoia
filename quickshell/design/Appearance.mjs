@@ -46,10 +46,10 @@ export default {
       "networkInactiveOpacity": 0.33
     },
     "dolphinPlaces": {
-      "leadingInset": 20,
+      "leadingInset": 16,
       "iconSize": 16,
       "iconTextGap": 8,
-      "rowGap": 12,
+      "rowGap": 10,
       "selectionInset": 10,
       "contentShadowRadius": 1
     },
@@ -169,7 +169,7 @@ export default {
           "content": "#1E1E1E",
           "secondary": "#232323",
           "sidebar": "#282828",
-          "dolphinPlacesTint": "#A6282828",
+          "dolphinPlacesTint": "#B8282828",
           "toolbar": "#2C2C2C",
           "window": "#323232",
           "popover": "#363636",
@@ -195,7 +195,7 @@ export default {
         "selection": {
           "activeBackground": "#0058D0",
           "inactiveBackground": "#464646",
-          "dolphinPlacesBackground": "#33FFFFFF",
+          "dolphinPlacesBackground": "#22FFFFFF",
           "textBackground": "#3F638B",
           "foreground": "#FFFFFF"
         },
@@ -312,7 +312,7 @@ export default {
         "selection": {
           "activeBackground": "#0063E1",
           "inactiveBackground": "#DCDCE0",
-          "dolphinPlacesBackground": "#1A000000",
+          "dolphinPlacesBackground": "#14000000",
           "textBackground": "#B3D7FF",
           "foreground": "#FFFFFF"
         },

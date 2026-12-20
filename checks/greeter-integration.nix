@@ -71,8 +71,8 @@ pkgs.testers.runNixOSTest {
             "! grep -Ei 'Failed to load|is not installed|is not a type|TypeError|ReferenceError' /tmp/greeter-journal",
         )
 
-        # Wait a moment for input focus to settle on the password field, then type password and submit.
-        machine.sleep(2)
+        # Wait for the first frame and keyboard focus to settle on the password field, then type password and submit.
+        machine.sleep(5)
         machine.send_chars("${password}\n")
 
         # Verify greetd authenticated the user and started a real Plasma Wayland + sequoia-shell session!

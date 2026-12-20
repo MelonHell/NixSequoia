@@ -1,0 +1,103 @@
+--- a/src/filewidgets/kfileplacesview.cpp
++++ b/src/filewidgets/kfileplacesview.cpp
+@@ -437,7 +437,7 @@
+         painter->setPen(opt.palette.text().color());
+     }
+ 
+-    if (placesModel->data(index, KFilePlacesModel::CapacityBarRecommendedRole).toBool()) {
++    if (!sequoia && placesModel->data(index, KFilePlacesModel::CapacityBarRecommendedRole).toBool()) {
+         const auto info = m_freeSpaceInfo.value(persistentIndex);
+ 
+         checkFreeSpace(index); // async
+--- a/src/filewidgets/kurlnavigator.cpp
++++ b/src/filewidgets/kurlnavigator.cpp
+@@ -19,7 +19,9 @@
+ #include "kurlnavigatortogglebutton_p.h"
+ 
+ #include <KIO/StatJob>
++#include <KConfigGroup>
+ #include <KLocalizedString>
++#include <KSharedConfig>
+ #include <kfileitem.h>
+ #include <kfileplacesmodel.h>
+ #include <kprotocolinfo.h>
+@@ -1456,6 +1458,23 @@
+     option.frameShape = QFrame::StyledPanel;
+ 
+     if (d->m_backgroundEnabled && !d->m_editable) {
++        static const bool sequoiaChrome = KSharedConfig::openConfig()->hasGroup(QStringLiteral("SequoiaPlaces"));
++        if (sequoiaChrome) {
++            const bool dark = palette().color(QPalette::Window).lightnessF() < 0.5;
++            const bool hovered = underMouse() || d->m_contextMenuOpen;
++            const QColor fill = dark ? QColor(255, 255, 255, hovered ? 22 : 13)
++                                     : QColor(0, 0, 0, hovered ? 16 : 9);
++            const QColor border = dark ? QColor(255, 255, 255, hovered ? 40 : 22)
++                                       : QColor(0, 0, 0, hovered ? 30 : 18);
++            painter.save();
++            painter.setRenderHint(QPainter::Antialiasing, true);
++            const QRectF pill = QRectF(rect()).adjusted(0.5, 2.5, -0.5, -2.5);
++            painter.setBrush(fill);
++            painter.setPen(QPen(border, 1.0));
++            painter.drawRoundedRect(pill, 6.0, 6.0);
++            painter.restore();
++            return;
++        }
+         option.palette.setColor(QPalette::Base, palette().alternateBase().color());
+         option.state |= QStyle::State_Enabled;
+         if ((m_showFocusIndicator && d->m_active) || d->m_contextMenuOpen) {
+--- a/src/filewidgets/kurlnavigatorbuttonbase.cpp
++++ b/src/filewidgets/kurlnavigatorbuttonbase.cpp
+@@ -7,7 +7,10 @@
+ 
+ #include "kurlnavigatorbuttonbase_p.h"
+ 
++#include <KConfigGroup>
+ #include <KLocalizedString>
++#include <KSharedConfig>
++#include <QPainter>
+ #include <KUrlNavigator>
+ 
+ #include <QStyle>
+@@ -97,6 +100,17 @@
+ 
+     // Draw button graphic
+     if (isHighlighted) {
++        static const bool sequoiaChrome = KSharedConfig::openConfig()->hasGroup(QStringLiteral("SequoiaPlaces"));
++        if (sequoiaChrome) {
++            const bool dark = palette().color(QPalette::Window).lightnessF() < 0.5;
++            painter->save();
++            painter->setRenderHint(QPainter::Antialiasing, true);
++            painter->setPen(Qt::NoPen);
++            painter->setBrush(dark ? QColor(255, 255, 255, 24) : QColor(0, 0, 0, 16));
++            painter->drawRoundedRect(QRectF(rect()).adjusted(1.0, 4.0, -1.0, -4.0), 4.0, 4.0);
++            painter->restore();
++            return;
++        }
+         style()->drawPrimitive(QStyle::PE_PanelButtonCommand, &buttonOption, painter, this);
+     }
+ }
+--- a/src/filewidgets/kurlnavigatorbutton.cpp
++++ b/src/filewidgets/kurlnavigatorbutton.cpp
+@@ -175,7 +175,9 @@
+     QPainter painter(this);
+ 
+     QFont adjustedFont(font());
+-    adjustedFont.setBold(m_subDir.isEmpty());
++    if (m_subDir.isEmpty()) {
++        adjustedFont.setWeight(QFont::DemiBold);
++    }
+     painter.setFont(adjustedFont);
+ 
+     int buttonWidth = width();
+@@ -189,7 +191,10 @@
+         buttonWidth = preferredWidth;
+     }
+     const int buttonHeight = height();
+-    const QColor fgColor = foregroundColor();
++    QColor fgColor = foregroundColor();
++    if (!m_subDir.isEmpty() && !isDisplayHintEnabled(EnteredHint) && !isDisplayHintEnabled(PopupActiveHint)) {
++        fgColor.setAlphaF(fgColor.alphaF() * 0.72);
++    }
+     const bool leftToRight = (layoutDirection() == Qt::LeftToRight);
+ 
+     // Prepare sizes for icon

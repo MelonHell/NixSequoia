@@ -10,7 +10,10 @@ let
       "-p1"
       "-F0"
     ];
-    patches = (old.patches or [ ]) ++ [ ./kio-places.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./kio-places.patch
+      ./kio-sequoia-chrome.patch
+    ];
   });
 in
 # The Places styling uses Qt widget properties and leaves KIO's ABI intact.

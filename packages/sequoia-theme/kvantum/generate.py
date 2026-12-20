@@ -292,11 +292,13 @@ def directions():
 
 
 def tab_tiles():
-    for state, color, opacity in (
-        ("normal", "#ffffff", 0),
-        ("focused", "#@hoverOverlay@", "@hoverOverlayOpacity@"),
-        ("pressed", "#@pressedOverlay@", "@pressedOverlayOpacity@"),
-        ("toggled", "#@controlBackground@", 1),
+    # Flat macOS Finder-style tab strip: recessed inactive tabs, toolbar-toned active tab,
+    # crisp 1px top/bottom hairlines and subtle vertical dividers.
+    for state, color, opacity, divider in (
+        ("normal", "#@secondaryBackground@", 0.82, True),
+        ("focused", "#@hoverOverlay@", "@hoverOverlayOpacity@", True),
+        ("pressed", "#@pressedOverlay@", "@pressedOverlayOpacity@", False),
+        ("toggled", "#@toolbarBackground@", 1, False),
     ):
         name = f"tab-{state}"
         yield name, rect(16, 8, color, opacity)
@@ -304,22 +306,13 @@ def tab_tiles():
             tile = svg("g")
             width = 16 if side in ("top", "bottom") else 6
             tile.append(rect(width, 8, "none"))
-            if side in ("top", "bottom"):
-                tile.append(rect(16, 5, color, opacity, y=3 if side == "top" else 0))
-            elif side in ("left", "right"):
-                tile.append(rect(5, 8, color, opacity, x=1 if side == "left" else 0))
-            else:
-                x = 6 if side.endswith("right") else 0
-                y = 8 if side.startswith("bottom") else 0
-                tile.append(
-                    svg(
-                        "path",
-                        d="M1 8 C1 5.23 3.23 3 6 3 V8Z",
-                        transform=f"translate({x} {y}) scale({-1 if x else 1} {-1 if y else 1})",
-                        fill=color,
-                        fill_opacity=opacity,
-                    )
-                )
+            tile.append(rect(width, 8, color, opacity))
+            if side in ("bottom", "bottomleft", "bottomright"):
+                tile.append(rect(width, 1, "#@separator@", "@separatorOpacity@", y=7))
+            if side in ("top", "topleft", "topright") and state == "toggled":
+                tile.append(rect(width, 1, "#@separator@", "@separatorOpacity@", y=0))
+            if divider and side in ("right", "topright", "bottomright"):
+                tile.append(rect(1, 8, "#@separator@", "@separatorOpacity@", x=5))
             yield f"{name}-{side}", tile
 
     for state, bg_op, fg_op in (
@@ -839,13 +832,13 @@ def artwork():
     )
     yield from shadow_tiles("tooltip-shadow", 6)
 
-    # Item views (Dolphin / lists / trees).
+    # Item views (Dolphin / lists / trees) — crisp 6px Sequoia rounded selection pill.
     for state, color, opacity in (
         ("focused", "#@hoverOverlay@", "@hoverOverlayOpacity@"),
         ("pressed", "#@activeSelectionBackground@", 1),
         ("toggled", "#@inactiveSelectionBackground@", 1),
     ):
-        yield from frame_tiles(f"itemview-{state}", 8, 5, color, opacity)
+        yield from frame_tiles(f"itemview-{state}", 8, 6, color, opacity)
 
     # Containers, frames, headers, statusbar.
     yield from bordered_box("common-normal", 24, 4, "none", border="#@separator@", border_op="@separatorOpacity@", radius=5)
@@ -853,18 +846,36 @@ def artwork():
     yield from bordered_box("tframe-normal", 24, 4, "#@contentBackground@", border="#@separator@", border_op="@separatorOpacity@", radius=5)
     yield "tframe-normal-pattern", rect(24, 24, "none")
 
+    # Flat macOS Finder table column header: secondary fill, 1px bottom hairline + subtle right divider.
     for state, fill, op in (
-        ("normal", "#@toolbarBackground@", 1),
+        ("normal", "#@secondaryBackground@", 1),
         ("focused", "#@hoverOverlay@", "@hoverOverlayOpacity@"),
         ("pressed", "#@pressedOverlay@", "@pressedOverlayOpacity@"),
-        ("toggled", "#@controlBackground@", 1),
+        ("toggled", "#@secondaryBackground@", 1),
     ):
-        yield from bordered_box(
-            f"header-{state}", 24, 4, fill, op, border="#@separator@", border_op="@separatorOpacity@", radius=0
-        )
+        yield f"header-{state}", rect(24, 24, fill, op)
+        for side in SIDES + CORNERS:
+            w = 24 if side in ("top", "bottom") else 4
+            h = 4 if side in ("top", "bottom") or side in CORNERS else 24
+            tile = svg("g")
+            tile.append(rect(w, h, fill, op))
+            if side in ("bottom", "bottomleft", "bottomright"):
+                tile.append(rect(w, 1, "#@separator@", "@separatorOpacity@", y=h - 1))
+            if side == "right":
+                tile.append(rect(1, 16, "#@separator@", "@separatorOpacity@", x=w - 1, y=4))
+            yield f"header-{state}-{side}", tile
     yield "header-separator", rect(1, 16, "#@separator@", "@separatorOpacity@")
 
-    yield from bordered_box("statusbar-normal", 24, 4, "#@toolbarBackground@", border="#@separator@", border_op="@separatorOpacity@", radius=0)
+    # Flat macOS Finder statusbar: toolbar fill with only a crisp 1px top hairline separator.
+    yield "statusbar-normal", rect(24, 24, "#@toolbarBackground@", 1)
+    for side in SIDES + CORNERS:
+        w = 24 if side in ("top", "bottom") else 4
+        h = 4 if side in ("top", "bottom") or side in CORNERS else 24
+        tile = svg("g")
+        tile.append(rect(w, h, "#@toolbarBackground@", 1))
+        if side in ("top", "topleft", "topright"):
+            tile.append(rect(w, 1, "#@separator@", "@separatorOpacity@", y=0))
+        yield f"statusbar-normal-{side}", tile
 
     # Progress bar track & active/inactive/disabled fills.
     yield from frame_tiles("progress-normal", 32, 6, "#000000", ".32")
