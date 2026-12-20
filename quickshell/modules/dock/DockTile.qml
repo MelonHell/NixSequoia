@@ -47,7 +47,16 @@ Item {
         && title.trim().length > 0 && mouse.mouseX < interactiveWidth
         && !(menu?.visible ?? false) && !(preview?.visible ?? false)
     readonly property point tooltipAnchor: Qt.point(glyph.x + glyph.width / 2, 0)
+    readonly property alias popupAnchor: popupAnchorItem
     readonly property int iconHeight: Math.round(dock.metrics.baseSize * dock.scaleFor(tile))
+
+    Item {
+        id: popupAnchorItem
+        x: Math.round(tile.tooltipAnchor.x)
+        y: Math.round(tile.tooltipAnchor.y - 14)
+        width: 1
+        height: 1
+    }
     width: interactiveWidth + (separatorAfter ? dock.metrics.sectionWidth : 0)
     height: iconHeight + dock.metrics.artworkBottomInset
     anchors.bottom: parent.bottom

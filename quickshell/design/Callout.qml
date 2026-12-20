@@ -12,6 +12,8 @@ Item {
     // The extra outer stroke that lifts a floating bubble off what is under it.
     property bool shadow: false
     property bool blurred: false
+    // Set true when the host Quickshell window manages blur via BackgroundEffect.blurRegion.
+    property bool windowBlur: false
     property color tint: Theme.materials.glassSurface
     readonly property int tailHeight: Theme.size.tail
     readonly property real bodyHeight: height - tailHeight
@@ -43,7 +45,7 @@ Item {
         width: callout.width
         height: callout.bodyHeight
         radius: callout.radius
-        visible: callout.blurred
+        visible: callout.blurred && !callout.windowBlur
     }
 
     Shape {
