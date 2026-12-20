@@ -21,7 +21,7 @@
  #include <set>
  
  #include "kfileplaceeditdialog.h"
-@@ -63,6 +67,138 @@
+@@ -63,6 +67,152 @@
  
  static constexpr int s_lateralMargin = 4;
  static constexpr auto s_pollFreeSpaceInterval = 1min;
@@ -152,10 +152,24 @@
 +        {QStringLiteral("user-trash"), QStringLiteral("selection-trash-symbolic")},
 +    };
 +    const auto alias = aliases.constFind(name);
-+    if (alias == aliases.cend() || !QIcon::hasThemeIcon(*alias)) {
-+        return {};
++    if (alias != aliases.cend() && QIcon::hasThemeIcon(*alias)) {
++        return QIcon::fromTheme(*alias);
 +    }
-+    return QIcon::fromTheme(*alias);
++    if (name.startsWith(QLatin1String("drive-removable"))
++        || name.startsWith(QLatin1String("media-removable"))
++        || name.startsWith(QLatin1String("media-flash"))
++        || name.startsWith(QLatin1String("drive-harddisk-usb"))) {
++        if (QIcon::hasThemeIcon(QStringLiteral("drive-removable-media-symbolic"))) {
++            return QIcon::fromTheme(QStringLiteral("drive-removable-media-symbolic"));
++        }
++    }
++    if (name.startsWith(QLatin1String("drive-harddisk"))
++        || name.startsWith(QLatin1String("drive-partition"))) {
++        if (QIcon::hasThemeIcon(QStringLiteral("drive-harddisk-symbolic"))) {
++            return QIcon::fromTheme(QStringLiteral("drive-harddisk-symbolic"));
++        }
++    }
++    return {};
 +}
  
  KFilePlacesViewDelegate::KFilePlacesViewDelegate(KFilePlacesView *parent)
@@ -240,7 +254,7 @@
 +    if (sequoia) {
 +        const qreal dpr = painter->device()->devicePixelRatioF();
 +        const QSize iconSize(m_iconSize, m_iconSize);
-+        const QIcon symbol = !placesModel->isDevice(index) && placesModel->groupType(index) != KFilePlacesModel::TagsType
++        const QIcon symbol = placesModel->groupType(index) != KFilePlacesModel::TagsType
 +            ? sequoiaSymbolicIcon(icon.name())
 +            : QIcon();
 +        constexpr auto sequoiaMode = QIcon::Normal;

@@ -106,6 +106,8 @@ runCommand "check-sequoia-icons"
       places/symbolic/user-trash-symbolic.svg \
       places/symbolic/folder-pictures-symbolic.svg \
       places/symbolic/document-open-recent-symbolic.svg \
+      devices/symbolic/drive-harddisk-symbolic.svg \
+      devices/symbolic/drive-removable-media-usb-symbolic.svg \
       actions/scalable/view-list-icons.svg \
       actions/scalable/go-previous.svg \
       actions/symbolic/go-previous-symbolic.svg

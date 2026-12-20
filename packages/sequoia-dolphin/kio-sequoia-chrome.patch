@@ -1,6 +1,6 @@
 --- a/src/filewidgets/kfileplacesview.cpp
 +++ b/src/filewidgets/kfileplacesview.cpp
-@@ -437,7 +437,7 @@
+@@ -451,7 +451,7 @@
          painter->setPen(opt.palette.text().color());
      }
  

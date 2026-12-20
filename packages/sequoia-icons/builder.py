@@ -158,7 +158,7 @@ def write_index_theme(theme_dir: Path, theme_name: str, inherits: list[str], com
             "Example=folder",
             "FollowsColorScheme=true",
             "KDE-Extensions=.svg",
-            "Directories=apps/scalable,apps/512,places/symbolic,actions/symbolic,actions/scalable",
+            "Directories=apps/scalable,apps/512,places/symbolic,devices/symbolic,actions/symbolic,actions/scalable",
             "",
             "[apps/scalable]",
             "Context=Applications",
@@ -176,6 +176,13 @@ def write_index_theme(theme_dir: Path, theme_name: str, inherits: list[str], com
             "",
             "[places/symbolic]",
             "Context=Places",
+            "Size=16",
+            "MinSize=8",
+            "MaxSize=512",
+            "Type=Scalable",
+            "",
+            "[devices/symbolic]",
+            "Context=Devices",
             "Size=16",
             "MinSize=8",
             "MaxSize=512",
@@ -218,15 +225,19 @@ def install_symbolic_glyphs(theme_dir: Path, dark: bool) -> None:
     glyphs: dict[str, str] = spec["glyphs"]
 
     places_dir = theme_dir / "places" / "symbolic"
+    devices_dir = theme_dir / "devices" / "symbolic"
     actions_sym_dir = theme_dir / "actions" / "symbolic"
     actions_dir = theme_dir / "actions" / "scalable"
-    for d in (places_dir, actions_sym_dir, actions_dir):
+    for d in (places_dir, devices_dir, actions_sym_dir, actions_dir):
         d.mkdir(parents=True, exist_ok=True)
 
     rendered = {name: render_symbolic_svg(path_data, dark) for name, path_data in glyphs.items()}
 
     for icon_name, glyph_key in spec.get("placesSymbolic", {}).items():
         (places_dir / f"{icon_name}.svg").write_text(rendered[glyph_key], encoding="utf-8")
+
+    for icon_name, glyph_key in spec.get("devicesSymbolic", {}).items():
+        (devices_dir / f"{icon_name}.svg").write_text(rendered[glyph_key], encoding="utf-8")
 
     for icon_name, glyph_key in spec.get("actions", {}).items():
         svg = rendered[glyph_key]
