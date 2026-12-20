@@ -54,6 +54,6 @@ runCommand "sequoia-icons"
   ''
     export SEQUOIA_ICON_FONT="${fontPath}"
     export PYTHONPATH="${./.}"
-    ${py}/bin/python3 ${./builder.py} ${manifest} "$out"
+    ${py}/bin/python3 ${./.}/builder.py ${manifest} "$out"
     gtk-update-icon-cache --quiet --force "$out/share/icons/${themeName}"
   ''

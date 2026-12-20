@@ -100,6 +100,20 @@ runCommand "check-sequoia-icons"
     test -e "$theme/apps/scalable/com.discord.libdiscord.svg"
     test -f "$theme/apps/scalable/custom-svg.svg"
 
+    # Bundled macOS SF Symbols monochrome places & actions glyphs
+    for rel in \
+      places/symbolic/user-home-symbolic.svg \
+      places/symbolic/user-trash-symbolic.svg \
+      places/symbolic/folder-pictures-symbolic.svg \
+      places/symbolic/document-open-recent-symbolic.svg \
+      actions/scalable/view-list-icons.svg \
+      actions/scalable/go-previous.svg \
+      actions/symbolic/go-previous-symbolic.svg
+    do
+      test -f "$theme/$rel"
+      grep -q "ColorScheme-Text" "$theme/$rel"
+    done
+
     # Already covered in WhiteSur-dark -> must not be duplicated by autoWrapMissing
     test ! -e "$theme/apps/512/org.kde.dolphin.png"
 

@@ -157,7 +157,8 @@ def write_index_theme(theme_dir: Path, theme_name: str, inherits: list[str], com
             f"Inherits={','.join(inherits)}",
             "Example=folder",
             "FollowsColorScheme=true",
-            "Directories=apps/scalable,apps/512",
+            "KDE-Extensions=.svg",
+            "Directories=apps/scalable,apps/512,places/symbolic,actions/symbolic,actions/scalable",
             "",
             "[apps/scalable]",
             "Context=Applications",
@@ -173,9 +174,65 @@ def write_index_theme(theme_dir: Path, theme_name: str, inherits: list[str], com
             "MaxSize=512",
             "Type=Scalable",
             "",
+            "[places/symbolic]",
+            "Context=Places",
+            "Size=16",
+            "MinSize=8",
+            "MaxSize=512",
+            "Type=Scalable",
+            "",
+            "[actions/symbolic]",
+            "Context=Actions",
+            "Size=16",
+            "MinSize=8",
+            "MaxSize=512",
+            "Type=Scalable",
+            "",
+            "[actions/scalable]",
+            "Context=Actions",
+            "Size=16",
+            "MinSize=8",
+            "MaxSize=512",
+            "Type=Scalable",
+            "",
         ]
     )
     (theme_dir / "index.theme").write_text(content, encoding="utf-8")
+
+
+def render_symbolic_svg(path_data: str, dark: bool) -> str:
+    color = "#eff0f1" if dark else "#232629"
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+        "  <defs>\n"
+        f'    <style id="current-color-scheme" type="text/css">.ColorScheme-Text {{ color: {color}; }}</style>\n'
+        "  </defs>\n"
+        f'  <path class="ColorScheme-Text" fill="currentColor" d="{path_data}"/>\n'
+        "</svg>\n"
+    )
+
+
+def install_symbolic_glyphs(theme_dir: Path, dark: bool) -> None:
+    spec_path = Path(__file__).with_name("symbolic-glyphs.json")
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    glyphs: dict[str, str] = spec["glyphs"]
+
+    places_dir = theme_dir / "places" / "symbolic"
+    actions_sym_dir = theme_dir / "actions" / "symbolic"
+    actions_dir = theme_dir / "actions" / "scalable"
+    for d in (places_dir, actions_sym_dir, actions_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    rendered = {name: render_symbolic_svg(path_data, dark) for name, path_data in glyphs.items()}
+
+    for icon_name, glyph_key in spec.get("placesSymbolic", {}).items():
+        (places_dir / f"{icon_name}.svg").write_text(rendered[glyph_key], encoding="utf-8")
+
+    for icon_name, glyph_key in spec.get("actions", {}).items():
+        svg = rendered[glyph_key]
+        (actions_dir / f"{icon_name}.svg").write_text(svg, encoding="utf-8")
+        sym_name = icon_name if icon_name.endswith("-symbolic") else f"{icon_name}-symbolic"
+        (actions_sym_dir / f"{sym_name}.svg").write_text(svg, encoding="utf-8")
 
 
 def main() -> int:
@@ -207,6 +264,7 @@ def main() -> int:
         f"NixSequoia overlay icon theme ({style} base, {'dark' if dark else 'light'})"
     )
     write_index_theme(theme_dir, theme_name, inherits, comment)
+    install_symbolic_glyphs(theme_dir, dark)
 
     base_icons = index_base_icons(base_theme_dirs)
 
