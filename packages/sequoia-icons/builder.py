@@ -157,7 +157,6 @@ def write_index_theme(theme_dir: Path, theme_name: str, inherits: list[str], com
             f"Inherits={','.join(inherits)}",
             "Example=folder",
             "FollowsColorScheme=true",
-            "KDE-Extensions=.svg",
             "Directories=apps/scalable,apps/512,places/symbolic,devices/symbolic,actions/symbolic,actions/scalable",
             "",
             "[apps/scalable]",

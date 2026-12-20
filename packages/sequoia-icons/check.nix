@@ -95,6 +95,8 @@ runCommand "check-sequoia-icons"
     test -f "$theme/index.theme"
     test -f "$theme/icon-theme.cache"
     grep -q "^Inherits=WhiteSur-dark,breeze-dark,hicolor$" "$theme/index.theme"
+    # Never restrict KDE-Extensions to .svg only, or KIconLoader skips apps/512/*.png overrides.
+    ! grep -q "^KDE-Extensions=" "$theme/index.theme"
 
     test -L "$theme/apps/scalable/com.discord.libdiscord.svg"
     test -e "$theme/apps/scalable/com.discord.libdiscord.svg"
