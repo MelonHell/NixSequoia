@@ -1,6 +1,7 @@
 { sequoiaTheme }:
 {
   lib,
+  pkgs,
   osConfig ? null,
   ...
 }:
@@ -47,6 +48,19 @@ in
   xdg.dataFile = lib.optionalAttrs (iconsShare != null) {
     "icons/${sequoiaTheme.iconTheme}".source = "${iconsShare}/icons/${sequoiaTheme.iconTheme}";
   };
+
+  # Drop stale KDE icon cache and notify running KWin/Plasma apps when icons or kdeglobals update.
+  home.activation.reloadSequoiaIcons = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    $DRY_RUN_CMD rm -f "$HOME/.cache/icon-cache.kcache"
+    bus="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
+    if [ -z "''${DRY_RUN:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then
+      DBUS_SESSION_BUS_ADDRESS="$bus" ${pkgs.systemd}/bin/busctl --user emit /kdeglobals org.kde.kconfig.notify ConfigChanged "a{saay}" 1 "Icons" 1 5 84 104 101 109 101 >/dev/null 2>&1 || true
+      DBUS_SESSION_BUS_ADDRESS="$bus" ${pkgs.dbus}/bin/dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:4 int32:0 >/dev/null 2>&1 || true
+      for g in 0 1 2 3 4 5; do
+        DBUS_SESSION_BUS_ADDRESS="$bus" ${pkgs.dbus}/bin/dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g" >/dev/null 2>&1 || true
+      done
+    fi
+  '';
 
   dconf.settings = sequoiaTheme.gtkDconfSettings;
 }
