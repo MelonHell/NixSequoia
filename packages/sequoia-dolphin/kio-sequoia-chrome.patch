@@ -21,8 +21,7 @@
  #include <kfileitem.h>
  #include <kfileplacesmodel.h>
  #include <kprotocolinfo.h>
-@@ -1456,6 +1458,23 @@
-     option.frameShape = QFrame::StyledPanel;
+@@ -1484,5 +1486,22 @@
  
      if (d->m_backgroundEnabled && !d->m_editable) {
 +        static const bool sequoiaChrome = KSharedConfig::openConfig()->hasGroup(QStringLiteral("SequoiaPlaces"));
