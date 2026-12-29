@@ -45,6 +45,11 @@ Item {
         sourceComponent: Component {
             PipeWire.PipeWireSourceItem {
                 id: sourceItem
+                // Use MemFd frames instead of DMA-BUF: KPipeWire 6.8 registers an EGLImage
+                // destruction callback via libepoxy that aborts the process when a PopupWindow
+                // tears down its scenegraph without a current EGL context, and its DMA-BUF
+                // texture lambda can dereference a reset stream pointer.
+                allowDmaBuf: false
                 // Work around a KPipeWire quirk where componentComplete() only connects if nodeId
                 // was set, ignoring objectSerial assigned during creation before componentComplete().
                 function bindSerial(): void {

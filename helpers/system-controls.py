@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from dbus_next import BusType, DBusError, Message, MessageType, NameFlag, Variant
+from dbus_next import BusType, DBusError, ErrorType, Message, MessageFlag, MessageType, NameFlag, Variant
 from dbus_next.aio import MessageBus
 
 from bus_commands import run_commands
@@ -252,13 +252,29 @@ async def main():
             pass
 
     def on_session_signal(message):
-        if message.message_type == MessageType.METHOD_CALL and message.path == OSD_PATH and message.interface == OSD_IFACE:
-            member = message.member
-            if member in ("brightnessChanged", "screenBrightnessChanged") and message.body:
-                emit_osd("brightness", message.body[0])
-            elif member == "keyboardBrightnessChanged" and message.body:
-                emit_osd("kbdBrightness", message.body[0])
-            return Message.new_method_return(message)
+        if message.message_type == MessageType.METHOD_CALL:
+            if message.path == OSD_PATH and message.interface == OSD_IFACE:
+                member = message.member
+                if member in ("brightnessChanged", "screenBrightnessChanged") and message.body:
+                    emit_osd("brightness", message.body[0])
+                elif member == "keyboardBrightnessChanged" and message.body:
+                    emit_osd("kbdBrightness", message.body[0])
+                if message.flags & MessageFlag.NO_REPLY_EXPECTED:
+                    return True
+                return Message.new_method_return(message)
+            if message.interface in ("org.freedesktop.DBus.Peer", "org.freedesktop.DBus.Introspectable"):
+                return None
+            # KDE services probe /MainApplication and other org.kde.plasmashell paths.
+            # Return a clean D-Bus error instead of letting dbus-next log a traceback.
+            if message.flags & MessageFlag.NO_REPLY_EXPECTED:
+                return True
+            if message.path == OSD_PATH:
+                return Message.new_error(
+                    message, ErrorType.UNKNOWN_INTERFACE, f"No interface {message.interface} at {message.path}"
+                )
+            return Message.new_error(
+                message, ErrorType.UNKNOWN_OBJECT, f"No object at path {message.path}"
+            )
         if message.message_type != MessageType.SIGNAL:
             return
         if message.path == NIGHT_LIGHT_PATH and message.interface == PROPS:

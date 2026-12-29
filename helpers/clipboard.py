@@ -271,6 +271,8 @@ async def run_wayland_backend(bus: MessageBus) -> None:
                     stdin=asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.DEVNULL,
+                    # Base64 expands MAX_BYTES by 4/3 (~87 KiB), exceeding asyncio's default 64 KiB line limit.
+                    limit=MAX_BYTES * 2,
                 )
                 assert proc.stdout is not None
                 while True:
@@ -287,15 +289,19 @@ async def run_wayland_backend(bus: MessageBus) -> None:
                     record(decoded)
                 await proc.wait()
             except asyncio.CancelledError:
-                if proc is not None and proc.returncode is None:
-                    proc.terminate()
-                    try:
-                        await asyncio.wait_for(proc.wait(), timeout=2)
-                    except TimeoutError:
-                        proc.kill()
                 raise
             except Exception as error:
                 print(f"clipboard: wl-paste watcher error: {error}", file=sys.stderr, flush=True)
+            finally:
+                if proc is not None and proc.returncode is None:
+                    try:
+                        proc.terminate()
+                        await asyncio.wait_for(proc.wait(), timeout=2)
+                    except TimeoutError:
+                        proc.kill()
+                        await proc.wait()
+                    except ProcessLookupError:
+                        pass
             await asyncio.sleep(2)
 
     async def handle_commands(requests):

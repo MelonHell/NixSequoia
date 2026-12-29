@@ -92,7 +92,11 @@ async def watch_menu(bus, service, path, version, commands, headings):
             _, layout = await call(bus, endpoint, "GetLayout", "iias", [key, 1, PROPERTIES])
             cached[key] = unpack(layout)["children"]
         except (RuntimeError, AttributeError, IndexError, TypeError, ValueError) as error:
-            print(f"appmenu: GetLayout {owner}{path} node {key}: {error!r}", file=sys.stderr, flush=True)
+            if str(error) not in (
+                "org.freedesktop.DBus.Error.UnknownObject",
+                "org.freedesktop.DBus.Error.ServiceUnknown",
+            ):
+                print(f"appmenu: GetLayout {owner}{path} node {key}: {error!r}", file=sys.stderr, flush=True)
             cached.pop(key, None)
             if key == 0:
                 headings.pop(address, None)

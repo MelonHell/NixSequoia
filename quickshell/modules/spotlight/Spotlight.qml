@@ -148,7 +148,13 @@ ShellWindow {
     }
     onWindowActiveChanged: {
         if (windowActive) windowActivated = true
-        else if (visible && windowActivated && !pinMenu.visible) close()
+        else if (visible && windowActivated && !pinMenu.visible) {
+            // Defer hiding so changing visible doesn't re-enter the windowActive binding.
+            Qt.callLater(() => {
+                if (spotlight.visible && spotlight.windowActivated && !spotlight.windowActive && !pinMenu.visible)
+                    spotlight.close()
+            })
+        }
     }
 
     Connections {
