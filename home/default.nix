@@ -59,6 +59,7 @@ in
       for g in 0 1 2 3 4 5; do
         DBUS_SESSION_BUS_ADDRESS="$bus" ${pkgs.dbus}/bin/dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g" >/dev/null 2>&1 || true
       done
+      DBUS_SESSION_BUS_ADDRESS="$bus" ${pkgs.dbus}/bin/dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
     fi
   '';
 

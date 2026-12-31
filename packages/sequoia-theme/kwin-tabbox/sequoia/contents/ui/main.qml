@@ -27,6 +27,35 @@ KWin.TabBoxSwitcher {
         mainItem: Item {
             id: rootItem
 
+            // Map KWin window internalId -> desktopFileName (or resourceName/Class) so we resolve
+            // icons from the active Sequoia icon theme instead of raw xdg-toplevel-icon-v1 pixmaps
+            // pushed by apps like AyuGram, Minecraft, PrismLauncher, and Bitwarden.
+            property var windowIconMap: ({})
+
+            function refreshWindowIcons() {
+                const map = {}
+                try {
+                    const wins = KWin.Workspace.stackingOrder ?? KWin.Workspace.windows
+                    if (wins) {
+                        for (let i = 0; i < wins.length; i++) {
+                            const w = wins[i]
+                            if (!w) continue
+                            const id = String(w.internalId || "")
+                            if (!id) continue
+                            const df = String(w.desktopFileName || "").replace(/\.desktop$/, "")
+                            const rn = String(w.resourceName || "")
+                            const rc = String(w.resourceClass || "").toLowerCase()
+                            const name = df || rn || rc
+                            if (name) map[id] = name
+                        }
+                    }
+                } catch (_e) {
+                }
+                windowIconMap = map
+            }
+
+            Component.onCompleted: refreshWindowIcons()
+
             readonly property int itemCount: tabBox.model ? tabBox.model.rowCount() : 0
             readonly property int maxBarWidth: Math.max(320, Math.floor(tabBox.screenGeometry.width * 0.86))
             readonly property int baseTileSize: 100
@@ -78,6 +107,7 @@ KWin.TabBoxSwitcher {
                     required property var model
                     readonly property bool selected: index === list.currentIndex
                     readonly property string caption: model.caption || ""
+                    readonly property string themedIconName: rootItem.windowIconMap[String(model.windowId || "")] ?? ""
 
                     width: rootItem.tileSize
                     height: rootItem.tileSize
@@ -92,10 +122,23 @@ KWin.TabBoxSwitcher {
                     }
 
                     Kirigami.Icon {
+                        id: themedIcon
+                        anchors.centerIn: parent
+                        width: rootItem.iconSize
+                        height: rootItem.iconSize
+                        source: tile.themedIconName
+                        fallback: ""
+                        visible: tile.themedIconName.length > 0 && valid
+                        roundToIconSize: false
+                        animated: false
+                    }
+
+                    Kirigami.Icon {
                         anchors.centerIn: parent
                         width: rootItem.iconSize
                         height: rootItem.iconSize
                         source: tile.model.icon
+                        visible: !themedIcon.visible
                         roundToIconSize: false
                         animated: false
                     }

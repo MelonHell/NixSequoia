@@ -65,10 +65,10 @@ def index_base_icons(base_dirs: Iterable[Path]) -> dict[str, Path]:
     return found
 
 
-def parse_desktop_icons(scan_dirs: Iterable[Path]) -> list[str]:
-    """Return unique Icon= names from visible desktop entries."""
-    seen: set[str] = set()
-    ordered: list[str] = []
+def parse_desktop_entries(scan_dirs: Iterable[Path]) -> list[tuple[str, str]]:
+    """Return (desktop_id, Icon=) pairs from visible desktop entries."""
+    seen: set[tuple[str, str]] = set()
+    ordered: list[tuple[str, str]] = []
     for share_dir in scan_dirs:
         apps_dir = share_dir / "applications"
         if not apps_dir.is_dir():
@@ -76,6 +76,7 @@ def parse_desktop_icons(scan_dirs: Iterable[Path]) -> list[str]:
         for entry in sorted(os.scandir(apps_dir), key=lambda e: e.name):
             if not entry.name.endswith(".desktop"):
                 continue
+            desktop_id = entry.name[:-8]
             try:
                 text = Path(entry.path).read_text(encoding="utf-8", errors="ignore")
             except OSError:
@@ -101,9 +102,21 @@ def parse_desktop_icons(scan_dirs: Iterable[Path]) -> list[str]:
                     hidden = True
             if hidden or not icon or "/" in icon or icon.endswith("-symbolic"):
                 continue
-            if icon not in seen:
-                seen.add(icon)
-                ordered.append(icon)
+            pair = (desktop_id, icon)
+            if pair not in seen:
+                seen.add(pair)
+                ordered.append(pair)
+    return ordered
+
+
+def parse_desktop_icons(scan_dirs: Iterable[Path]) -> list[str]:
+    """Return unique Icon= names from visible desktop entries."""
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for _, icon in parse_desktop_entries(scan_dirs):
+        if icon not in seen:
+            seen.add(icon)
+            ordered.append(icon)
     return ordered
 
 
@@ -369,6 +382,20 @@ def main() -> int:
                     file=sys.stderr,
                 )
         print(f"sequoia-icons: auto-wrapped {wrapped} uncovered app icon(s) ({style})", file=sys.stderr)
+
+    # 3. Mirror overlay icons under their desktop ID when desktop_id != Icon=
+    #    (e.g. code.desktop -> Icon=vscode, org.kde.plasma-systemmonitor -> utilities-system-monitor)
+    #    so KWin's Alt-Tab desktopFileName lookup hits the exact same override as the Dock.
+    if scan_dirs:
+        for desktop_id, icon_name in parse_desktop_entries(scan_dirs):
+            if desktop_id == icon_name:
+                continue
+            if (scalable_dir / f"{desktop_id}.svg").exists() or (png_dir / f"{desktop_id}.png").exists():
+                continue
+            if (scalable_dir / f"{icon_name}.svg").exists():
+                os.symlink(f"{icon_name}.svg", scalable_dir / f"{desktop_id}.svg")
+            elif (png_dir / f"{icon_name}.png").exists():
+                os.symlink(f"{icon_name}.png", png_dir / f"{desktop_id}.png")
 
     return 0
 
